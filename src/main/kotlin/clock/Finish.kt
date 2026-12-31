@@ -34,3 +34,9 @@ internal class LinkedFinish {
         return Rules.ShouldChime(sound, quiet, frame.nowMs.toBigInteger(), previous.endsMs.toBigInteger())
     }
 }
+
+internal fun finishPulse(age: Long, enabled: Boolean): Float {
+    if (!enabled || age !in 0 until FINISH_DISPLAY_MS) return 0f
+    val phase = 2 * Math.PI * age / 5_000
+    return ((1 - kotlin.math.cos(phase)) / 2).toFloat()
+}

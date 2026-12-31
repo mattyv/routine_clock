@@ -79,14 +79,14 @@ class ClockActivity : ComponentActivity() {
             } else if (remote != null) {
                 val silent = quiet(preferences.options, now)
                 ChildDisplay(Session(), now, revealUntil, ::reveal, ::askForPin,
-                    remote.childClock()?.countdownAt(now.elapsed, silent), linkedFinish?.name, ringUntil > now.elapsed)
+                    remote.childClock()?.countdownAt(now.elapsed, silent), linkedFinish?.name, ringUntil)
             } else if (unlocked) {
                 ParentPanel(preferences, now, failed, ::submit, ::adjust, ::configure,
                     ::closePanel, { changeParentPin(this) }, { finishAndRemoveTask() }, ::connect)
             } else {
                 val completed = now.wall < preferences.session.doneUntil && !quiet(preferences.options, now)
                 ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin,
-                    finished = localFinishedName.takeIf { completed }, ring = ringUntil > now.elapsed)
+                    finished = localFinishedName.takeIf { completed }, ringUntil = ringUntil)
             }
         }
     }
@@ -318,7 +318,7 @@ class ClockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit, remote: FaceCountdown? = null, finished: String? = null, ring: Boolean = false) {
+private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit, remote: FaceCountdown? = null, finished: String? = null, ringUntil: Long = 0L) {
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
@@ -331,15 +331,15 @@ private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () 
         }
     }) {
         if (finished != null && remote?.upcoming != false) {
-            ClockFace(now.local.toLocalTime(), finished, "", null, paused = false, completed = true)
+            ClockFace(now.local.toLocalTime(), finished, "", null, paused = false, completed = true, ringUntil = ringUntil)
         } else if (remote != null) {
             ClockFace(now.local.toLocalTime(), remote.name, remote.next, remote.left,
-                paused = false, completed = false, upcoming = remote.upcoming, ring = ring)
+                paused = false, completed = false, upcoming = remote.upcoming, ringUntil = ringUntil)
         } else if (visible(s, now, revealUntil)) {
             val current = s.current.takeUnless { s.waiting }
             ClockFace(now.local.toLocalTime(), current?.plan?.name.orEmpty(), s.queue.firstOrNull()?.name.orEmpty(),
                 if (current == null) null else remaining(s, now), current?.paused != null,
-                completed = false, ring = ring)
+                completed = false, ringUntil = ringUntil)
         }
     }
 }

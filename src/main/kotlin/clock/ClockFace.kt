@@ -1,5 +1,10 @@
 package clock.probe
 
+import android.animation.ValueAnimator
+import android.os.SystemClock
+import androidx.compose.runtime.produceState
+import androidx.core.graphics.ColorUtils
+import kotlinx.coroutines.delay
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -36,11 +41,12 @@ fun ClockFace(
     completed: Boolean,
     modifier: Modifier = Modifier,
     upcoming: Boolean = false,
-    ring: Boolean = completed
+    ringUntil: Long = 0L
 ) {
     val shirt = ImageBitmap.imageResource(R.drawable.shirt).asAndroidBitmap()
     val cereal = ImageBitmap.imageResource(R.drawable.cereal).asAndroidBitmap()
     val face = remember(shirt, cereal) { Face(shirt, cereal) }
+    val tint = finishBackground(ringUntil)
     val dial = Dial(time, remaining)
     val status = when {
         completed -> "All done"
@@ -53,7 +59,8 @@ fun ClockFace(
         .filterNot { it.isNullOrBlank() }.joinToString(", ")
     ComposeCanvas(modifier.fillMaxSize().semantics { contentDescription = description }) {
         drawIntoCanvas { canvas ->
-            face.draw(canvas.nativeCanvas, size.width, size.height, time, dial, activity, next, number, status, upcoming, completed, ring)
+            face.background = tint.value
+            face.draw(canvas.nativeCanvas, size.width, size.height, time, dial, activity, next, number, status, upcoming, completed, completed || ringUntil > 0L)
         }
     }
 }
@@ -70,13 +77,28 @@ private const val CX = 380f
 private const val CY = 400f
 private const val RADIUS = 302f
 private const val PANEL = 1009f
-private val background = 0xff090909.toInt()
+private val idleBackground = 0xff090909.toInt()
+private val finishTeal = 0xff104039.toInt()
+
+@Composable
+private fun finishBackground(until: Long) = produceState(idleBackground, until) {
+    value = idleBackground
+    if (until == 0L) return@produceState
+    val start = until - FINISH_DISPLAY_MS
+    while (SystemClock.elapsedRealtime() < until && ValueAnimator.areAnimatorsEnabled()) {
+        val intensity = finishPulse(SystemClock.elapsedRealtime() - start, true)
+        value = ColorUtils.blendARGB(idleBackground, finishTeal, intensity)
+        delay(50)
+    }
+    value = idleBackground
+}
 private val white = 0xffededed.toInt()
 private val grey = 0xffa8a8a8.toInt()
 private val mint = 0xff78d4bf.toInt()
 private val medium by lazy { Typeface.create("sans-serif-medium", Typeface.NORMAL) }
 
 private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
+    var background = idleBackground
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
     }

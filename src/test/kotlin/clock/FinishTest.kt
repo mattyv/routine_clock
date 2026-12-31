@@ -11,6 +11,19 @@ class FinishTest {
         Mirror(DisplaySnapshot(1, origin, null, null), 0, Week("test", 1, 10 * MINUTE, slots.toList()))
     private val cue = LinkedFinish()
 
+    @Test fun fourGentleBackgroundPulsesOnlyDuringCompletion() {
+        assertEquals(0f, finishPulse(-1, true), 0f)
+        for (start in 0L until 20000L step 5000L) {
+            assertEquals(0f, finishPulse(start, true), 0.0001f)
+            assertEquals(0.5f, finishPulse(start + 1250, true), 0.0001f)
+            assertEquals(1f, finishPulse(start + 2500, true), 0.0001f)
+            assertEquals(0.5f, finishPulse(start + 3750, true), 0.0001f)
+            assertEquals(0f, finishPulse(start + 2500, false), 0f)
+        }
+        assertEquals(0f, finishPulse(20000, true), 0f)
+        assertEquals(0f, finishPulse(22500, true), 0f)
+    }
+
     @Test fun refreshedWeekCanDropExpiredSlot() {
         assertFalse(cue.update(clock(tv), end - 1, true, false))
         assertTrue(cue.update(clock(), end, true, false))
