@@ -21,14 +21,46 @@ def main():
         raise RuntimeError("Expected RoutineClockTablet on " + SERIAL)
     subprocess.run(["go", "build", "-tags", "sqlite_fts5", "-o", PREVIEW, "./cmd/routine-clock"],
                    cwd=NAS, check=True)
+    run_demo(verify_planner)
+    run_demo(verify_sync)
+
+
+def run_demo(check):
     with subprocess.Popen([PREVIEW, "-demo"], stdout=subprocess.PIPE, text=True) as service:
         try:
             origin = service.stdout.readline().strip().split()[-1].rstrip("/")
             if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", origin):
                 raise RuntimeError("Expected a loopback preview")
-            verify_sync(origin)
+            check(origin)
         finally:
             service.terminate()
+
+
+def verify_planner(origin):
+    # Cover every civil minute so the test also works across Hong Kong midnight.
+    with HTTP.open(origin + "/planner", timeout=5) as response:
+        if "Local preview" not in response.read().decode():
+            raise RuntimeError("Only disposable planners can be tested")
+    save_plan(origin, action="template", revision=0, template="Daily", step="Breakfast", minutes=1440)
+    save_plan(origin, action="rule", revision=1, index=-1, template="Daily",
+              time="00:00", day=[1, 2, 4, 8, 16, 32, 64])
+    port = str(urllib.parse.urlparse(origin).port)
+    forward = "tcp:" + port
+    tablet("reverse", "--no-rebind", forward, forward)
+    try:
+        launch(port)
+        expect_display("Breakfast, ")
+        print("Weekly planner activated breakfast on the emulator")
+    finally:
+        tablet("reverse", "--remove", forward, check=False)
+
+
+def save_plan(origin, **fields):
+    body = urllib.parse.urlencode(fields, doseq=True).encode()
+    request = urllib.request.Request(origin + "/planner", body, headers={"Origin": origin})
+    with HTTP.open(request, timeout=5) as response:
+        if "Daily" not in response.read().decode():
+            raise RuntimeError("Planner save failed")
 
 
 def verify_sync(origin):
