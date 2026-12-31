@@ -66,7 +66,7 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, ad
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("Chime on this tablet", fontSize = 20.sp)
-                                    Text("At timer end · Silent during quiet hours", color = muted)
+                                    Text("Start and finish · Silent during quiet hours", color = muted)
                                 }
                                 Switch(checked = sound, onCheckedChange = null)
                             }

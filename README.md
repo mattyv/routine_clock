@@ -188,7 +188,7 @@ While idle, the display shows **Up next** for the last ten minutes before the ne
 
 ### Timer completion and paired tablet sound
 
-Open Parent controls and switch on **Chime on this tablet** to hear a short tone through the media channel. Each tablet keeps its own setting. Quiet hours suppress the sound and finish prompt. The tablet watches the current step while the clock runs, including cached steps when disconnected. It does not replay old completions on launch.
+Open Parent controls and switch on **Chime on this tablet** to hear a short tone when a timer starts and when it ends. Back-to-back steps share one tone. The advance warning stays silent. Sound uses the media channel. Each tablet keeps its own setting. Quiet hours suppress the sound and finish prompt. The tablet watches the current step while the clock runs, including cached steps when disconnected. It does not replay old completions on launch.
 
 At expiry a mint outline appears for 20 seconds. When the next step starts immediately its countdown remains visible. Otherwise the clock shows the finished activity, a tick and **All done**. The visual duration is independent of the shared 15-second limit for playing a late chime. No NAS update is required.
 
@@ -197,3 +197,8 @@ At expiry a mint outline appears for 20 seconds. When the next step starts immed
 - `./preview.sh` passed 58 checks on each emulator build and verified the completion and B4 reference screens. `python3 sync-preview.py` passed against a disposable local service. The release APK installed on the Lenovo and its checksum matched. Physical sound and live expiry remain unverified.
 
 The finish background gently pulses from near-black to dark teal and back every five seconds. Android’s disabled animation setting keeps it static. The pulse test first failed at the rising quarter of the cycle, then passed with the cosine fade. Run `./check.sh lintDebug` to check all four cycles, disabled motion and the 20-second cutoff. The emulator reference screen was checked at both colours.
+
+### Timer start sound checks
+
+- `./gradlew testDebugUnitTest --tests '*FinishTest' --tests '*LocalTimerTest'` initially failed three examples for local, scheduled and NAS starts. Two additional tests caught a missed replacement and a late forecast that shortened the apparent age of a step.
+- `./check.sh lintDebug` passed all 90 unit tests, shared Go checks, lint and both Android builds after the changes. The tests use controlled time and generated rules. They check the decision to play sound. Verify speaker output on each tablet after installation with sound enabled and quiet hours off.

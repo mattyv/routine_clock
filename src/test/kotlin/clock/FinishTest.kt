@@ -68,4 +68,45 @@ class FinishTest {
         assertTrue(cue.update(clock(origin = 3000), end + MINUTE - 2000, true, false))
         assertEquals(end + MINUTE + 17000, cue.screen?.until)
     }
+
+    @Test fun startOnceAfterIdleEvenWithoutNetwork() {
+        val offline = clock(teeth)
+        assertFalse(cue.update(offline, end - 1, true, false))
+        assertTrue(cue.update(offline, end, true, false))
+        assertNull(cue.screen)
+        assertEquals(0L, cue.ringUntil)
+        assertFalse(cue.update(offline, end + 1, true, false))
+        assertFalse(cue.update(clock(teeth.copy(start = end + 2)), end + 2, true, false))
+    }
+
+    @Test fun manualStartAndReconnection() {
+        assertFalse(cue.update(clock(), end - 1, true, false))
+        assertTrue(cue.update(clock(teeth), end + 2000, true, false))
+        assertFalse(cue.update(null, end + 2500, true, false))
+        assertFalse(cue.update(clock(teeth), end + 3000, true, false))
+    }
+
+    @Test fun neverReplayMutedOrLateStarts() {
+        for ((enabled, silent, delay) in listOf(Triple(false, false, 0L), Triple(true, true, 0L), Triple(true, false, 15000L))) {
+            val fresh = LinkedFinish()
+            fresh.update(clock(), end - 1, true, false)
+            assertFalse(fresh.update(clock(teeth), end + delay, enabled, silent))
+            assertFalse(fresh.update(clock(teeth), end + delay + 1, true, false))
+        }
+    }
+
+    @Test fun refreshedScheduleCanClipTheOriginalStart() {
+        cue.update(clock(teeth), end - 1, true, false)
+        val late = end + 20000
+        val clipped = clock(teeth.copy(start = late), origin = late).copy(received = late)
+        assertFalse(cue.update(clipped, late, true, false))
+    }
+
+    @Test fun manualReplacementStartsBeforePreviousExpiry() {
+        cue.update(clock(tv), end - 20000, true, false)
+        val replacement = clock(teeth.copy(start = end - 10000))
+        assertTrue(cue.update(replacement, end - 9000, true, false))
+        assertFalse(cue.update(replacement, end - 8000, true, false))
+        assertNull(cue.screen)
+    }
 }

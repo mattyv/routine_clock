@@ -256,6 +256,7 @@ class ClockActivity : ComponentActivity() {
     private fun commit(change: Change, base: Preferences): Change {
         if (change.message.isNotEmpty()) return change
         if (!persist(base.copy(session = change.state))) return Change(preferences.session, "save")
+        if (change.startChime(now, preferences.options)) chime()
         ringUntil = 0L
         closePanel()
         return change

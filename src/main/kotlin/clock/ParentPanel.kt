@@ -253,7 +253,7 @@ private fun SettingsPanel(initial: Options, changePin: () -> Unit, exit: () -> U
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(options.sound, { options = options.copy(sound = it) })
             Spacer(Modifier.width(14.dp))
-            Text("Chime at the end of each timer")
+            Text("Chime when timers start and finish")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button({ save(options) }) { Text("Save settings") }

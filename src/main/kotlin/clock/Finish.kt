@@ -12,19 +12,31 @@ internal class LinkedFinish {
     var screen: Finish? = null
         private set
     private var observed: DisplayStep? = null
-    private var instance: String? = null
+    private var lastWeek: Week? = null
 
     // Keep the last displayed step because a fresh week may omit it at expiry.
     fun update(mirror: Mirror?, elapsed: Long, sound: Boolean, quiet: Boolean): Boolean {
-        val source = mirror?.week?.instance
-        val changed = source != null && instance != null && source != instance
+        val baseline = lastWeek
+        val source = mirror?.week
+        val changed = source != null && baseline != null && source.instance != baseline.instance
         val previous = observed.takeUnless { changed }
-        instance = source
+        lastWeek = source
         val frame = mirror?.frameAt(elapsed)
         observed = frame?.current?.takeIf { it.endsMs > frame.nowMs }
         if (changed || frame == null || quiet || elapsed >= ringUntil) ringUntil = 0L
         if (observed != null || ringUntil == 0L) screen = null
-        if (quiet || previous == null || frame == null || frame.nowMs < previous.endsMs) return false
+        if (quiet || frame == null) return false
+        // A first snapshot establishes a baseline. Adjacent steps share the expiry tone.
+        if (previous == null || frame.nowMs < previous.endsMs) {
+            val current = observed ?: return false
+            if (changed || baseline == null || previous?.name == current.name) return false
+            // A refreshed forecast can clip an active slot to the time of the poll.
+            val earlier = baseline.active(frame.nowMs)?.takeIf {
+                it.name == current.name && it.end == current.endsMs
+            }
+            val start = earlier?.start ?: source?.active(frame.nowMs)?.start ?: frame.nowMs
+            return Rules.ShouldChime(sound, quiet, frame.nowMs.toBigInteger(), start.toBigInteger())
+        }
 
         val late = frame.nowMs - previous.endsMs
         if (late < FINISH_DISPLAY_MS) {

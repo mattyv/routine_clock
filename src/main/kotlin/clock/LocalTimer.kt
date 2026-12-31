@@ -24,7 +24,7 @@ data class Options(val quietStart: Int = 0, val quietEnd: Int = 0, val sound: Bo
 data class Tick(val session: Session, val chime: Boolean = false, val finished: String? = null, val ringFor: Long = 0)
 enum class Choice { Ask, Replace, Queue }
 enum class Control { Pause, Resume, Skip, Wait, Cancel, Extend }
-data class Change(val state: Session, val message: String = "", val offer: Long = 0)
+data class Change(val state: Session, val message: String = "", val offer: Long = 0, val started: Boolean = false)
 
 fun visible(s: Session, now: Moment, revealUntil: Long) =
     now.elapsed < revealUntil || now.wall < s.doneUntil ||
@@ -115,7 +115,7 @@ fun start(s: Session, now: Moment, plan: Plan, expected: Long, choice: Choice = 
     val allowed = Rules.MayStart(s.current != null, choice == Choice.Replace,
         expected.toBigInteger(), s.revision.toBigInteger())
     if (!allowed) return Change(s, "conflict")
-    return validated(s, Session(candidate, s.queue, s.revision + 1), now)
+    return validated(s, Session(candidate, s.queue, s.revision + 1), now).copy(started = true)
 }
 
 // Rebuild the local queue horizon from the actual activation time of each step.
@@ -138,7 +138,7 @@ fun control(s: Session, now: Moment, op: Control, extra: Long = 0L): Change {
     fun updated(timer: Running) = validated(s, s.copy(current = timer, revision = s.revision + 1), now)
     return when (op) {
         Control.Cancel -> Change(Session(revision = s.revision + 1))
-        Control.Skip -> Change(s.advance(now))
+        Control.Skip -> Change(s.advance(now), started = true)
         Control.Wait -> if (left == null || current.paused != null) Change(s, "invalid")
             else Change(s.copy(waiting = true, revision = s.revision + 1))
         Control.Pause -> if (left == null || left <= 0) Change(s, "invalid")
@@ -184,4 +184,10 @@ fun nextWake(s: Session, now: Moment, revealUntil: Long): Long {
     val countdownEdge = left?.let { Math.floorMod(it - 1, MINUTE) + 1 }
     return listOfNotNull(clockEdge, countdownEdge, revealUntil - now.elapsed, s.doneUntil - now.wall)
         .filter { it > 0 }.min()
+}
+
+internal fun Change.startChime(now: Moment, options: Options): Boolean {
+    val timer = state.current ?: return false
+    if (!started || message.isNotEmpty() || timer.end == null) return false
+    return Rules.ShouldChime(options.sound, quiet(options, now), now.wall.toBigInteger(), timer.start.wall.toBigInteger())
 }

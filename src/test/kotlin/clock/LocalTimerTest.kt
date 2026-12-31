@@ -161,4 +161,17 @@ class LocalTimerTest {
         assertEquals(cereal, result.current?.plan)
         assertEquals(5 * MINUTE, remaining(result, jump))
     }
+
+    @Test fun onlyStartingATimedActivityMakesASound() {
+        val sound = Options(sound = true)
+        val begin = start(Session(), at, brush, 0)
+        assertTrue(begin.startChime(at, sound))
+        assertTrue(start(timer, at, cereal, 1, Choice.Replace).startChime(at, sound))
+        assertFalse(begin.startChime(at, Options()))
+        assertFalse(begin.startChime(at, sound.copy(quietStart = 600, quietEnd = 750)))
+        assertFalse(start(Session(), at, Plan("Read"), 0).startChime(at, sound))
+        assertFalse(start(timer, at, cereal, 1, Choice.Queue).startChime(at, sound))
+        assertFalse(start(timer, at, cereal, 1).startChime(at, sound))
+        assertFalse(control(timer, at, Control.Extend, MINUTE).startChime(at, sound))
+    }
 }
