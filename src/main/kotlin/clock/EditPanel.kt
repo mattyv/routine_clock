@@ -22,7 +22,16 @@ private val muted = Color(0xffbec9c7)
 private val zone = ZoneId.of("Asia/Hong_Kong")
 private val timeFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.US).withZone(zone)
 private fun stamp(value: Long) = timeFormat.format(Instant.ofEpochMilli(value))
-private data class Proposal(val name: String, val minutes: Int, val seen: Review?)
+internal fun linkedDeadline(plan: Plan, now: Long): Long? =
+    plan.duration?.let { now + it } ?: plan.deadline?.takeIf { it > now }
+
+private data class Proposal(val plan: Plan, val seen: Review?)
+
+private fun reviewLabel(plan: Plan): String {
+    val end = plan.deadline ?: return "Start ${plan.name} for ${requireNotNull(plan.duration) / MINUTE} minutes?"
+    val finish = Instant.ofEpochMilli(end).atZone(zone)
+    return "${plan.name} by ${finish.format(DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", Locale.US))}?"
+}
 
 @Composable
 internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, close: () -> Unit) {
@@ -58,19 +67,23 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, cl
                             session.storageFailed -> Text("Cannot read or save pending edits. Check storage.")
                             pending != null -> PendingPanel(session, pending)
                             draft != null -> {
-                                Text("Start ${draft.name} for ${draft.minutes} minutes?", fontSize = 24.sp)
-                                if (!sameRoutine(draft.seen, state)) {
+                                Text(reviewLabel(draft.plan), fontSize = 24.sp)
+                                if (linkedDeadline(draft.plan, session.now()) == null) {
+                                    Text("That time has passed.")
+                                    OutlinedButton({ proposed = null }) { Text("Choose another time") }
+                                } else if (!sameRoutine(draft.seen, state)) {
                                     Text("The routine changed. Review it again.")
                                     OutlinedButton({ proposed = null }) { Text("Review again") }
                                 } else {
                                     Choices(state, session.online, { proposed = null }) { choice ->
-                                        session.newEdit(draft.name, session.now() + draft.minutes * MINUTE, choice, draft.seen)
+                                        val deadline = linkedDeadline(draft.plan, session.now()) ?: return@Choices
+                                        session.newEdit(draft.plan.name, deadline, choice, draft.seen)
                                         proposed = null
                                         if (!session.online && !session.storageFailed) close()
                                     }
                                 }
                             }
-                            else -> NewTimer { name, minutes -> proposed = Proposal(name, minutes, state) }
+                            else -> NewTimer(session.now()) { proposed = Proposal(it, state) }
                         }
                     }
                 }
@@ -94,22 +107,49 @@ private fun RemoteSummary(state: Review?, online: Boolean) {
 }
 
 @Composable
-private fun NewTimer(submit: (String, Int) -> Unit) {
+private fun NewTimer(now: Long, submit: (Plan) -> Unit) {
+    val moment = Moment(now, 0, -1, zone)
+    var leaveAt by remember { mutableStateOf(false) }
+    var end by remember { mutableIntStateOf(0) }
+    fun suggestDeparture() {
+        val suggested = moment.local.plusMinutes(15)
+        end = suggested.hour * 60 + suggested.minute
+        leaveAt = true
+    }
     var name by remember { mutableStateOf("Brush teeth") }
     var minutes by remember { mutableStateOf("2") }
     Text("New timer", fontSize = 25.sp)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((title, length) in linkedTimers) {
-            FilterChip(name == title, { name = title; minutes = length }, label = { Text(title) })
+            FilterChip(name == title, {
+                name = title
+                minutes = length
+                if (title == LEAVE_HOME) suggestDeparture() else leaveAt = false
+            }, label = { Text(title) })
         }
     }
     OutlinedTextField(name, { name = it.take(48) }, label = { Text("Activity") },
         singleLine = true, modifier = Modifier.fillMaxWidth())
+    if (leaveAt || name == LEAVE_HOME) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(leaveAt, { suggestDeparture() }, label = { Text("Leave at") })
+            FilterChip(!leaveAt, { leaveAt = false }, label = { Text("Minutes") })
+        }
+    }
+    if (leaveAt) {
+        val deadline = nextDeadline(moment, end / 60, end % 60)
+        val today = Instant.ofEpochMilli(deadline).atZone(zone).toLocalDate() == moment.local.toLocalDate()
+        TimeButton(if (today) "Today" else "Tomorrow", end) { end = it }
+        Button({ submit(Plan(name.trim(), deadline = deadline)) }, enabled = name.isNotBlank()) {
+            Text("Review timer")
+        }
+        return
+    }
     OutlinedTextField(minutes, { if (it.length <= 4 && it.all(Char::isDigit)) minutes = it },
         label = { Text("Minutes") }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
     val duration = minutes.toIntOrNull()
-    Button({ submit(name.trim(), requireNotNull(duration)) },
+    Button({ submit(Plan(name.trim(), duration = requireNotNull(duration) * MINUTE)) },
         enabled = name.isNotBlank() && duration != null && duration in 1..1440) { Text("Review timer") }
 }
 

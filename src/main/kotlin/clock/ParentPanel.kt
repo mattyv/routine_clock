@@ -172,7 +172,7 @@ private fun details(s: Session, now: Moment): String {
 private fun TimerForm(prefs: Preferences, now: Moment, save: (String, Int) -> Unit, submit: (Plan) -> Unit) {
     var name by remember { mutableStateOf(prefs.recent.firstOrNull() ?: "Get dressed") }
     var minutes by remember(name) { mutableStateOf((prefs.defaults[name] ?: 15).toString()) }
-    var mode by remember(name) { mutableStateOf(if (name == "Leave home") Mode.Deadline else Mode.Duration) }
+    var mode by remember(name) { mutableStateOf(if (name == LEAVE_HOME) Mode.Deadline else Mode.Duration) }
     val suggested = now.local.plusMinutes(15)
     var end by remember { mutableIntStateOf(suggested.hour * 60 + suggested.minute) }
     val length = minutes.toIntOrNull()?.takeIf { it in 1..1440 }
@@ -230,7 +230,7 @@ private fun DurationEditor(minutes: String, set: (String) -> Unit) {
 }
 
 @Composable
-private fun TimeButton(title: String, minute: Int, change: (Int) -> Unit) {
+internal fun TimeButton(title: String, minute: Int, change: (Int) -> Unit) {
     val context = LocalContext.current
     OutlinedButton(onClick = {
         TimePickerDialog(context, { _, h, m -> change(h * 60 + m) }, minute / 60, minute % 60, false).show()

@@ -170,3 +170,9 @@ Run `python3 -B -m unittest discover -s tools` to check the helper. Before remov
 Select TV time for a one-off timer in either tablet panel or the parent page. It starts with an editable 15 minutes. A typed “TV” also shows the monochrome television.
 
 Both TvTimeTest examples initially failed. Moving the activity presets out of the graphics file isolated JVM tests from Android font initialization. The final `./check.sh lintDebug` passed. The Mac demo and emulator showed TV time and preserved the first deadline when a second request needed confirmation.
+
+### Leaving timer on a linked tablet
+
+Under **Parent controls → New timer**, select **Leave home**. Choose **Leave at** for a fixed Hong Kong time, or **Minutes** for a countdown from confirmation. The initial suggestion is 15 minutes. Check the day and time on **Review timer** before starting. A fixed departure that expires during review must be chosen again.
+
+`./gradlew testDebugUnitTest --tests '*LeavingTimerTest'` first found the missing linked preset and then failed on a fixed deadline in the duration-only path. After the change, `./check.sh` passed all 70 Android unit tests, the shared rule checks and both builds. On a disposable RoutineClockTablet emulator connected to the local demo, switching between both options, reviewing the departure and starting it showed Leave home and 15 minutes left. Physical tablet verification requires reconnecting the Tab S6.
