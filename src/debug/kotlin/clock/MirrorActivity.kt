@@ -66,7 +66,9 @@ class MirrorActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
-        val session = PreviewSession(port, noBackupFilesDir)
+        val boot = android.provider.Settings.Global.getInt(contentResolver,
+            android.provider.Settings.Global.BOOT_COUNT, -1)
+        val session = PreviewSession(port, noBackupFilesDir, boot)
         setContent {
             BackHandler(enabled = unlocked) { unlocked = false }
             if (unlocked) EditPanel(session) { unlocked = false }
@@ -93,7 +95,7 @@ private fun MirrorFace(mirror: Mirror?, unlock: () -> Unit) {
             val left = mirror?.remainingAt(elapsed)
             val clockEdge = MINUTE - Math.floorMod(System.currentTimeMillis(), MINUTE)
             val countdown = left?.let { Math.floorMod(it - 1, MINUTE) + 1 }
-            delay(listOfNotNull(clockEdge, countdown, revealUntil - elapsed).filter { it > 0 }.min())
+            delay(listOfNotNull(clockEdge, countdown, mirror?.wakeIn(elapsed), revealUntil - elapsed).filter { it > 0 }.min())
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
@@ -106,8 +108,9 @@ private fun MirrorFace(mirror: Mirror?, unlock: () -> Unit) {
             }
         }
     }) {
-        val left = mirror?.remainingAt(maxOf(elapsed, SystemClock.elapsedRealtime()))
-        val active = mirror?.snapshot?.takeIf { left != null }
+        val tick = maxOf(elapsed, SystemClock.elapsedRealtime())
+        val left = mirror?.remainingAt(tick)
+        val active = mirror?.frameAt(tick)?.takeIf { left != null }
         if (left != null || elapsed < revealUntil) {
             ClockFace(LocalTime.now(), active?.current?.name.orEmpty(), active?.next.orEmpty(),
                 left, paused = false, completed = false)

@@ -50,7 +50,10 @@ def verify_planner(origin):
     try:
         launch(port)
         expect_display("Breakfast, ")
-        print("Weekly planner activated breakfast on the emulator")
+        tablet("reverse", "--remove", forward)
+        launch(port)
+        expect_display("Breakfast, ")
+        print("Weekly breakfast survived a disconnected app restart")
     finally:
         tablet("reverse", "--remove", forward, check=False)
 

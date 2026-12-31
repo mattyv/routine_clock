@@ -8,9 +8,11 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-internal class PreviewSession(private val port: Int, directory: File,
+internal class PreviewSession(private val port: Int, directory: File, boot: Int = -1,
     private val elapsedTime: () -> Long = SystemClock::elapsedRealtime
 ) {
+    private val cache = WeekDisk(File(directory, "week-$port.json"), boot)
+    private var restored = false
     private val api = ParentApi(port)
     private val box = try {
         Outbox(EditJournal(File(directory, "mirror-$port.json")))
@@ -90,10 +92,20 @@ internal class PreviewSession(private val port: Int, directory: File,
     }
 
     private suspend fun refreshDisplay() {
-        val update = withContext(Dispatchers.IO) { readPreview(port) }
-        if (update != null) {
-            val elapsed = elapsedTime()
-            mirror = mirror?.accept(update, elapsed) ?: Mirror(update, elapsed)
+        if (!restored) {
+            restored = true
+            mirror = withContext(Dispatchers.IO) { cache.load(elapsedTime()) }
+        }
+        val update = withContext(Dispatchers.IO) { readOffline(port, elapsedTime) } ?: return
+        val previous = mirror
+        val fresh = previous?.acceptWeek(update) ?: update
+        mirror = fresh
+        if (previous?.week != fresh.week || previous?.snapshot?.revision != fresh.snapshot.revision) {
+            try {
+                withContext(Dispatchers.IO) { cache.save(fresh) }
+            } catch (_: IOException) {
+                notice = "Schedule available until the app closes. Could not save offline."
+            }
         }
     }
 

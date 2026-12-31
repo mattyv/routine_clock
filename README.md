@@ -125,4 +125,12 @@ Only the disposable Mac demo accepts these writes. The two public demo tokens ar
 
 Open `/planner` on the disposable Go service to build a reusable routine, select weekdays and set a departure time. The service resolves the active step in Hong Kong time. Refresh public holidays on the parent page and add school closures as date exceptions.
 
-`NAS_ROOT=<previous checkout> python3 sync-preview.py` returned HTTP 404 for the planner at 4e94d09. With b0f75bf, `python3 sync-preview.py` showed scheduled breakfast on RoutineClockTablet, then verified the manual timer and queued breakfast after reconnect in a second fresh database. The test uses an all-day step so it runs at any hour. The device still needs a connection to learn new scheduled steps.
+`NAS_ROOT=<previous checkout> python3 sync-preview.py` returned HTTP 404 for the planner at 4e94d09. With b0f75bf, `python3 sync-preview.py` showed scheduled breakfast on RoutineClockTablet, then verified the manual timer and queued breakfast after reconnect in a second fresh database. The test uses an all-day step so it runs at any hour. New edits made elsewhere require a connection to reach the device.
+
+### Seven-day offline preview
+
+Run `python3 sync-preview.py` after `./preview.sh` to check the debug display. The Mac resolves the rest of today and the following six Hong Kong dates. The tablet saves each changed week in its private no-backup directory. It uses elapsed time to progress through the downloaded steps, keeping gaps idle. An app restart on the same boot restores the original deadlines. A different boot, missing boot count, expired or unreadable cache requires reconnection. This is a disposable debug preview. The household launcher and physical tablet have not been migrated to this service.
+
+- `./gradlew testDebugUnitTest --tests '*OfflineWeekTest'` first failed four behaviour examples. The Java adapter passed all 14 shared boundary examples. The weekly tests now cover offline transitions, gaps, stale updates, changed instances, invalid ranges, expiry and same-boot restart.
+- `./gradlew testDebugUnitTest --tests '*OfflineServiceTest'` first reported no offline clock after restart. It now stops the real temporary Go process, advances the injected clock and recovers breakfast without restarting the countdown.
+- `./check.sh lintDebug` passed debug tests, lint and both APK builds. The previous emulator build failed the disconnected breakfast assertion in `python3 sync-preview.py`. The updated build passed restart and reconnection. In a separate real-time emulator check, dressing changed to breakfast after a one-minute timer while disconnected across a forced app restart. Reboot and hardware recovery remain open.

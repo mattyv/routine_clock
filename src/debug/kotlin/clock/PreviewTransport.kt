@@ -1,6 +1,8 @@
 package clock.probe
 
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.Proxy
@@ -13,8 +15,14 @@ private const val MAX_BYTES = 4096
 internal fun readPreview(port: Int) =
     previewRequest(port, "display", "local-preview-only", decode = ::decodePreview)
 
+internal fun readOffline(port: Int, elapsedTime: () -> Long) =
+    previewRequest(port, "offline", "local-preview-only", limit = WEEK_BYTES) {
+        decodeOffline(it, elapsedTime())
+    }
+
 internal fun <T> previewRequest(
-    port: Int, endpoint: String, token: String, request: JSONObject? = null, decode: (JSONObject) -> T
+    port: Int, endpoint: String, token: String, request: JSONObject? = null,
+    limit: Int = MAX_BYTES, decode: (JSONObject) -> T
 ): T? {
     val address = URL("http://127.0.0.1:$port/v1/$endpoint")
     val connection = address.openConnection(Proxy.NO_PROXY) as HttpURLConnection
@@ -34,18 +42,8 @@ internal fun <T> previewRequest(
             connection.outputStream.use { it.write(body) }
         }
         if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
-        val bytes = ByteArray(MAX_BYTES + 1)
-        val count = connection.inputStream.use { input ->
-            var used = 0
-            while (used < bytes.size) {
-                val read = input.read(bytes, used, bytes.size - used)
-                if (read < 0) break
-                used += read
-            }
-            used
-        }
-        if (count > MAX_BYTES) return null
-        val json = JSONObject(String(bytes, 0, count, Charsets.UTF_8))
+        val bytes = connection.inputStream.use { it.readBounded(limit) } ?: return null
+        val json = JSONObject(String(bytes, Charsets.UTF_8))
         require(json.getInt("version") == 1)
         decode(json)
     } catch (_: IOException) {
@@ -59,7 +57,7 @@ internal fun <T> previewRequest(
     }
 }
 
-private fun decodePreview(json: JSONObject): DisplaySnapshot {
+internal fun decodePreview(json: JSONObject): DisplaySnapshot {
     require(json.getInt("version") == 1 && json.has("current") && json.has("next"))
     val revision = json.getLong("revision")
     val now = json.getLong("nowMs")
@@ -76,4 +74,16 @@ internal fun JSONObject.label(key: String): String {
     val value = get(key)
     require(value is String && value.isNotBlank() && value.codePointCount(0, value.length) <= 48)
     return value
+}
+
+// Most snapshots are small. Avoid allocating the whole week limit on every poll.
+private fun InputStream.readBounded(limit: Int): ByteArray? {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(MAX_BYTES)
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) return output.toByteArray()
+        if (count > limit - output.size()) return null
+        output.write(buffer, 0, count)
+    }
 }
