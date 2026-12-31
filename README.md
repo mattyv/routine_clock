@@ -149,6 +149,14 @@ With no local timer or queue, hold for three seconds, unlock, and select **Setti
 
 **Disconnect tablet** removes the encrypted link and its cached week. Resolve pending edits first. Remove the device entry on the server to revoke access. Server revocation alone cannot erase an offline copy. Each new pairing uses a separate cache.
 
+### USB pairing on a Mac
+
+Connect the authorised Tab S6 (SM-T865) over USB. With Android SDK platform tools installed at `~/Library/Android/sdk/platform-tools`, run `python3 tools/usb_pair.py` from the repository root in a Mac terminal. Paste the full HTTPS address and both tokens at the hidden prompt. For a raw line beginning with `tablet`, set `CLOCK_ORIGIN` to the private HTTPS origin first.
+
+Tap the empty **Configuration** field and keep it focused while pressing Return on the Mac. The helper checks the model and foreground app but cannot verify which field has focus. Tap **Link** on the tablet to verify the credentials. Clear the clipboard after use and keep the pairing line out of shell commands, screenshots and logs.
+
+Run `python3 -B -m unittest discover -s tools` to check the helper. Before removing the fixed address, the full example URL was rejected and the raw record was accepted without a configured address. Both cases now pass. These tests simulate ADB and do not pair a device.
+
 ### Local verification
 
 - The HTTPS transport tests first accepted bad origins and credentials and failed the weekly read. They now cover separate credentials, certificate trust and redirects. The injected TLS fixture uses a throwaway certificate.
