@@ -35,23 +35,41 @@ start_tablet() {
     exit 1
 }
 
+# Cold launches can briefly expose no accessibility root on the CI emulator.
+wait_for_screen() {
+    local name="$1" expected="$2" attempt
+    local remote="/data/local/tmp/routine-clock-$name.xml" output="build/$name.xml"
+    for attempt in {1..8}; do
+        if tablet shell rm -f "$remote" &&
+            tablet shell uiautomator dump "$remote" &&
+            tablet exec-out cat "$remote" > "$output" &&
+            grep -Fq "$expected" "$output"; then
+            return 0
+        fi
+        sleep 2
+    done
+    echo "Timed out waiting for $name to show $expected" >&2
+    tablet shell dumpsys window | grep mCurrentFocus >&2 || true
+    return 1
+}
+
 run_variant() {
     local variant="$1"
     tablet install -r "build/outputs/apk/$variant/RoutineClock-$variant.apk"
     tablet shell am start -W -S -n clock.probe/.ProbeActivity
-    tablet shell uiautomator dump /data/local/tmp/clock.xml
-    tablet exec-out cat /data/local/tmp/clock.xml > "build/$variant.xml"
+    wait_for_screen "$variant" 'text="44 checks passed"'
     tablet exec-out screencap -p > "build/$variant.png"
-    grep -Fq 'text="44 checks passed"' "build/$variant.xml"
     echo "$variant: 44 checks passed"
 }
 
 show_reference() {
     tablet install -r build/outputs/apk/debug/RoutineClock-debug.apk
+    if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+        # Keep first-use Android navigation tips off the disposable runner's preview.
+        tablet shell settings put secure immersive_mode_confirmations confirmed
+    fi
     tablet shell am start -W -S -n clock.probe/.ReferenceActivity
-    tablet shell uiautomator dump /data/local/tmp/reference.xml
-    tablet exec-out cat /data/local/tmp/reference.xml > build/reference.xml
-    grep -Fq 'content-desc="7:10, Get dressed, 15, minutes left, Next Breakfast"' build/reference.xml
+    wait_for_screen reference 'content-desc="7:10, Get dressed, 15, minutes left, Next Breakfast"'
     tablet exec-out screencap -p > build/reference.png
     echo "B4 preview ready"
 }

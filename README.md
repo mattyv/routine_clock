@@ -78,3 +78,7 @@ On a separate Android 15 emulator, a temporary PIN protected the parent panel. A
 The local snapshot records timers and settings in private storage. Elapsed time drives durations during a boot. Recovery uses the saved wall deadline until the next elapsed anchor. Transitions run in the foreground and catch up on return. There is no background alarm or automatic boot launch. The PIN protects in-app controls, while Android system navigation remains available.
 
 Pending hardware checks include across-room legibility, audible chime, idle brightness, kiosk provisioning, startup after reboot and Samsung charging protection. NAS sync and the web planner are later milestones.
+
+### Preview startup on CI
+
+The first milestone-three GitHub run (52912220655) passed both sets of 44 checks, then UI Automator returned a null root on the first B4 capture. The preview script now waits for fresh XML containing the expected screen, with up to eight attempts. Only disposable CI emulators pre-confirm Android's immersive navigation tip. A shell double rejected stale text after eight attempts and accepted the expected text after one missing root. Local `./preview.sh` passed both APKs and the B4 assertion.
