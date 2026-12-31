@@ -9,6 +9,7 @@ import java.io.IOException
 import java.util.UUID
 
 internal class PreviewSession(private val port: Int, directory: File, boot: Int = -1,
+    private val automaticWall: () -> Long = { -1L },
     private val elapsedTime: () -> Long = SystemClock::elapsedRealtime
 ) {
     private val cache = WeekDisk(File(directory, "week-$port.json"), boot)
@@ -94,7 +95,7 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
     private suspend fun refreshDisplay() {
         if (!restored) {
             restored = true
-            mirror = withContext(Dispatchers.IO) { cache.load(elapsedTime()) }
+            mirror = withContext(Dispatchers.IO) { cache.load(elapsedTime(), automaticWall()) }
         }
         val update = withContext(Dispatchers.IO) { readOffline(port, elapsedTime) } ?: return
         val previous = mirror

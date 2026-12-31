@@ -1,6 +1,7 @@
 package clock.probe
 
 import android.os.Bundle
+import android.provider.Settings
 import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
@@ -56,6 +57,11 @@ class MirrorActivity : ComponentActivity() {
         }
     }
 
+    private fun automaticWall(): Long {
+        val automatic = Settings.Global.getInt(contentResolver, Settings.Global.AUTO_TIME, 0)
+        return if (automatic == 1) System.currentTimeMillis() else -1L
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val port = intent.getIntExtra("port", 0)
@@ -66,9 +72,9 @@ class MirrorActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
-        val boot = android.provider.Settings.Global.getInt(contentResolver,
-            android.provider.Settings.Global.BOOT_COUNT, -1)
-        val session = PreviewSession(port, noBackupFilesDir, boot)
+        val boot = Settings.Global.getInt(contentResolver,
+            Settings.Global.BOOT_COUNT, -1)
+        val session = PreviewSession(port, noBackupFilesDir, boot, ::automaticWall)
         setContent {
             BackHandler(enabled = unlocked) { unlocked = false }
             if (unlocked) EditPanel(session) { unlocked = false }

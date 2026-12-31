@@ -75,4 +75,46 @@ class OfflineWeekTest {
             assertEquals(row,fields[6].toBoolean(),RoutineClock.__default.ValidSlot(v[1],v[2],v[3],v[4]))
         }
     }
+
+    @Test fun rebootResumesAtCurrentStepAndAnchorsTheNewBoot() {
+        val file = File(directory.root, "week")
+        WeekDisk(file, 8).save(decodeOffline(morning(), 5000))
+        val rebooted = WeekDisk(file, 9)
+        val breakfast = requireNotNull(rebooted.load(12000, 230000))
+        assertEquals("Breakfast", breakfast.frameAt(12000).current?.name)
+        assertEquals(290000L, breakfast.remainingAt(12000))
+        // A second app start on this boot must ignore a backwards wall-clock adjustment.
+        val restarted = requireNotNull(WeekDisk(file, 9).load(22000, 95000))
+        assertEquals(280000L, restarted.remainingAt(22000))
+        assertNull(WeekDisk(file, 10).load(12000, 220000))
+    }
+
+    @Test fun rebootInGapLeavesDisplayIdleUntilNextStep() {
+        val file = File(directory.root, "week")
+        WeekDisk(file, 8).save(decodeOffline(morning(), 5000))
+        val recovered = requireNotNull(WeekDisk(file, 10).load(1000, 520000))
+        assertNull(recovered.frameAt(1000).current)
+        assertEquals(80000L, recovered.wakeIn(1000))
+        assertEquals("Brush teeth", recovered.frameAt(81000).current?.name)
+    }
+
+    @Test fun rebootRejectsUntrustedOrImpossibleTimes() {
+        val file = File(directory.root, "week")
+        WeekDisk(file, 8).save(decodeOffline(morning(), 5000))
+        val disk = WeekDisk(file, 9)
+        assertNull(disk.load(5000, -1))
+        assertNull(disk.load(5000, 104999))
+        assertNull(disk.load(5000, 604800000))
+        assertNull(WeekDisk(file, 7).load(5000, 250000))
+        assertNull(WeekDisk(file, -1).load(5000, 250000))
+    }
+
+    @Test fun generatedJavaMatchesCacheTimeExamples() {
+        val rows = File("build/fixtures/cache_time.txt").readLines().drop(1)
+        assertEquals(20, rows.size)
+        for (row in rows) {
+            val v = row.split(" ").map(String::toLong)
+            assertEquals(row, v[7], cacheTime(v[0].toInt(), v[1].toInt(), v[2], v[3], v[4], v[5], v[6]))
+        }
+    }
 }

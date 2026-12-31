@@ -53,21 +53,28 @@ private fun decodeSlots(values: JSONArray, until: Long): List<Slot> = buildList 
     }
 }
 
-// The elapsed-time anchor survives process death on the same boot. After a reboot
-// wait for the server rather than inferring elapsed time from an adjustable wall clock.
+// After a reboot the first usable observation becomes this boot's elapsed-time
+// anchor. Persist it before display so another process restart cannot rewind it.
 internal class WeekDisk(private val file: File, private val boot: Int) {
-    fun load(elapsed: Long): Mirror? {
+    fun load(elapsed: Long, automaticWall: Long = -1L): Mirror? {
         if (boot < 0 || !file.isFile || file.length() > WEEK_BYTES + 1024) return null
         return try {
             val data = JSONObject(file.readText())
-            if (data.getInt("boot") != boot) return null
-            val received = data.getLong("received")
-            if (received !in 0..elapsed) return null
-            val saved = decodeOffline(data, received)
-            saved.takeIf { elapsed - received < data.getLong("untilMs") - saved.snapshot.nowMs }
+            restore(data, elapsed, automaticWall)
         } catch (_: IOException) { null }
           catch (_: JSONException) { null }
           catch (_: IllegalArgumentException) { null }
+    }
+
+    private fun restore(data: JSONObject, elapsed: Long, automaticWall: Long): Mirror? {
+        val savedBoot = data.getInt("boot")
+        val saved = decodeOffline(data, data.getLong("received"))
+        val week = requireNotNull(saved.week)
+        val now = cacheTime(savedBoot, boot, saved.received, elapsed,
+            saved.snapshot.nowMs, automaticWall, week.until)
+        if (now < 0) return null
+        if (savedBoot == boot) return saved
+        return Mirror(week.frame(saved.snapshot, now), elapsed, week).also(::save)
     }
 
     fun save(value: Mirror) {
@@ -93,3 +100,9 @@ internal class WeekDisk(private val file: File, private val boot: Int) {
             .put("current",current ?: JSONObject.NULL).put("next",s.next ?: JSONObject.NULL)
     }
 }
+
+internal fun cacheTime(savedBoot: Int, boot: Int, received: Long, elapsed: Long,
+                       server: Long, wall: Long, until: Long): Long =
+    RoutineClock.__default.CacheTime(savedBoot.toBigInteger(), boot.toBigInteger(),
+        received.toBigInteger(), elapsed.toBigInteger(), server.toBigInteger(),
+        wall.toBigInteger(), until.toBigInteger()).toLong()

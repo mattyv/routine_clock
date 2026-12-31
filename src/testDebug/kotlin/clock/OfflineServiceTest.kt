@@ -40,5 +40,11 @@ class OfflineServiceTest {
         assertEquals("Breakfast",clock.frameAt(elapsed).current?.name)
         assertTrue(clock.remainingAt(elapsed)!! in 1190000L..1200000L)
         assertNull(clock.frameAt(elapsed+20*60000).current)
+        val wall = requireNotNull(clock.snapshot.current).endsMs + 60000
+        val reboot = PreviewSession(port, directory.root, boot = 9, automaticWall = { wall }) { 8000L }
+        runBlocking { reboot.refresh(false) }
+        val recovered = requireNotNull(reboot.childClock()) { "No clock after offline reboot" }
+        assertEquals("Breakfast", recovered.frameAt(8000).current?.name)
+        assertEquals(19 * 60000L, recovered.remainingAt(8000))
     }
 }
