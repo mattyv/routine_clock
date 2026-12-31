@@ -98,8 +98,8 @@ private fun NewTimer(submit: (String, Int) -> Unit) {
     var name by remember { mutableStateOf("Brush teeth") }
     var minutes by remember { mutableStateOf("2") }
     Text("New timer", fontSize = 25.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((title, length) in listOf("Brush teeth" to "2", "Get dressed" to "15", "Breakfast" to "20")) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((title, length) in linkedTimers) {
             FilterChip(name == title, { name = title; minutes = length }, label = { Text(title) })
         }
     }

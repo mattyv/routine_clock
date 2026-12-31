@@ -156,6 +156,7 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
     }
 
     private fun Canvas.illustration(name: String, x: Float, y: Float, width: Float, height: Float) {
+        if (isTelevision(name)) return television(x, y)
         when (name.trim().lowercase()) {
             "get dressed", "dress", "dressing" -> picture(shirt, shirt.width / 2, x, y, width, height)
             "breakfast", "cereal" -> picture(cereal, cereal.width, x, y, width, height)
@@ -178,6 +179,17 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         val destination = RectF(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
         ink.color = white
         drawBitmap(bitmap, source, destination, ink)
+    }
+
+    private fun Canvas.television(x: Float, y: Float) {
+        line(x - 40f, y + 27f, x - 50f, y + 43f, grey, 6f)
+        line(x + 40f, y + 27f, x + 50f, y + 43f, grey, 6f)
+        ink.color = white
+        drawRoundRect(x - 64f, y - 43f, x + 64f, y + 31f, 8f, 8f, ink)
+        ink.color = background
+        drawRoundRect(x - 58f, y - 37f, x + 58f, y + 25f, 3f, 3f, ink)
+        line(x - 42f, y - 7f, x - 27f, y - 22f, grey, 4f)
+        line(x - 41f, y + 9f, x - 11f, y - 21f, grey, 4f)
     }
 
     private fun Canvas.toothbrush(x: Float, y: Float) {

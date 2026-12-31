@@ -32,7 +32,6 @@ private val clockFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 private fun Long.at(now: Moment) = Instant.ofEpochMilli(this).atZone(now.zone).format(clockFormat)
 private fun Int.label() = LocalTime.ofSecondOfDay(toLong() * 60).format(clockFormat)
 private fun Long.wholeMinutes() = Rules.DisplayMinutes(toBigInteger()).toLong()
-private val activities = listOf("Get dressed", "Breakfast", "Brush teeth", "Leave home", "Reading", "Playtime")
 private val durations = listOf(5, 10, 15, 20, 30, 45, 60)
 
 private enum class Mode(val title: String) { Duration("Minutes"), Deadline("End time"), Untimed("Untimed") }

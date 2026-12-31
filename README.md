@@ -156,3 +156,9 @@ With no local timer or queue, hold for three seconds, unlock, and select **Setti
 - LinkModeTest first allowed linking with a running timer and unlinking with unsent changes. TabletLinkTest initially failed five examples. PairClockTest exposed missing matching logic. These tests now pass. The pairing comparison uses constructed response objects.
 - A quick Home and return on a disposable Android 15 emulator left settings open. Relocking on pause fixed the release APK check. A separate temporary debug build trusted a local test certificate and verified Android Keystore pairing, a breakfast timer across connected and disconnected cold starts, reconnect and disconnect cleanup. The temporary trust configuration is absent from this repository.
 - `./check.sh clean lintDebug` passed after moving sync code into the launcher. `./check.sh lintDebug` passed after the final cleanup changes. Lint reported 19 warnings and zero errors. Physical pairing, trusted private proxy and live NAS rollout are pending.
+
+### TV time
+
+Select TV time for a one-off timer in either tablet panel or the parent page. It starts with an editable 15 minutes. A typed “TV” also shows the monochrome television.
+
+Both TvTimeTest examples initially failed. Moving the activity presets out of the graphics file isolated JVM tests from Android font initialization. The final `./check.sh lintDebug` passed. The Mac demo and emulator showed TV time and preserved the first deadline when a second request needed confirmation.
