@@ -2,11 +2,16 @@ package clock.probe
 
 import android.os.Bundle
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -18,15 +23,38 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 // Separate debug activity. Never reads or overwrites the household's local timers.
 class MirrorActivity : ComponentActivity() {
-    private var mirror by mutableStateOf<Mirror?>(null)
+    private var unlocked by mutableStateOf(false)
+    private val handler = Handler(Looper.getMainLooper())
+    private val lock = Runnable { unlocked = false }
+
+    override fun onStop() {
+        handler.removeCallbacks(lock)
+        unlocked = false
+        super.onStop()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (unlocked) resetTimeout()
+    }
+
+    private fun resetTimeout() {
+        handler.removeCallbacks(lock)
+        handler.postDelayed(lock, 120000)
+    }
+
+    private fun openPanel() {
+        requestParentPin(this) {
+            unlocked = true
+            resetTimeout()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,15 +66,16 @@ class MirrorActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
-        setContent { MirrorFace(mirror) }
+        val session = PreviewSession(port, noBackupFilesDir)
+        setContent {
+            BackHandler(enabled = unlocked) { unlocked = false }
+            if (unlocked) EditPanel(session) { unlocked = false }
+            else MirrorFace(session.childClock(), ::openPanel)
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    val update = withContext(Dispatchers.IO) { readPreview(port) }
-                    if (update != null) {
-                        val elapsed = SystemClock.elapsedRealtime()
-                        mirror = mirror?.accept(update, elapsed) ?: Mirror(update, elapsed)
-                    }
+                    session.refresh(unlocked)
                     delay(2000)
                 }
             }
@@ -55,7 +84,7 @@ class MirrorActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MirrorFace(mirror: Mirror?) {
+private fun MirrorFace(mirror: Mirror?, unlock: () -> Unit) {
     var elapsed by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var revealUntil by remember { mutableLongStateOf(0) }
     LaunchedEffect(mirror, revealUntil) {
@@ -68,7 +97,14 @@ private fun MirrorFace(mirror: Mirror?) {
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
-        detectTapGestures { revealUntil = SystemClock.elapsedRealtime() + REVEAL }
+        awaitEachGesture {
+            awaitFirstDown()
+            when (withTimeoutOrNull(HOLD) { waitForUpOrCancellation() != null }) {
+                true -> revealUntil = SystemClock.elapsedRealtime() + REVEAL
+                null -> unlock()
+                false -> Unit
+            }
+        }
     }) {
         val left = mirror?.remainingAt(maxOf(elapsed, SystemClock.elapsedRealtime()))
         val active = mirror?.snapshot?.takeIf { left != null }

@@ -85,7 +85,7 @@ The first milestone-three GitHub run (52912220655) passed both sets of 44 checks
 
 Run 52913448725 lost the streamed release install with a broken pipe. A simulated first install failure exercised the fallback with a real non-streamed release install on RoutineClockTablet. A subsequent `./preview.sh` passed all three screen checks.
 
-## Milestone four · read-only display preview
+## Milestone four · Mac sync preview
 
 Run `./preview.sh` and then `python3 sync-preview.py`. The second command builds a disposable clock service from the adjacent NAS checkout, connects it only to RoutineClockTablet on port 5580 and checks an actual link interruption. It removes the temporary forwarding rule and returns to the B4 reference. Use the pinned NAS revision in the workflow or set NAS_ROOT to that checkout. Python 3.9 or later is required.
 
@@ -98,10 +98,25 @@ adb -s emulator-5580 shell am start -W -S -n clock.probe/.MirrorActivity --ei po
 
 Start a timed activity from the page. The debug display fetches a full snapshot every two seconds in the foreground. It shows the next name, hides expired timers and uses elapsed time for the active countdown if disconnected. It waits for the server to confirm the next step. Idle screens are black until tapped. This activity uses the disposable test credential on loopback. It cannot read or replace a saved tablet routine. Stop the service with Control-C and remove the tunnel with `adb -s emulator-5580 reverse --remove tcp:$PORT`.
 
-The installed release remains local-only. Device enrollment, secure remote transport, two-way commands, an offline schedule cache and live NAS tests remain open.
+The installed release remains local-only. Device enrollment, secure remote transport, an offline schedule cache and live NAS tests remain open.
 
 ### Evidence
 
 - `./gradlew testDebugUnitTest --tests '*MirrorTest'` first failed four examples against a placeholder. The elapsed clock, stale revisions, revision gaps, reconnect and idle cases now pass.
 - `python3 sync-preview.py` first failed to find the expected dressing countdown with an empty data source. The actual Go service, SQLite database, parent form and Android emulator now show dressing, retain it during a disconnect, and add breakfast after reconnection.
 - The Galaxy Tab S6 running Android 12 launched the local release, showed the live analogue and digital clock on tap, returned to idle and passed the 44 shared checks. No PIN, reboot, kiosk or remote sync tests ran on the physical device.
+
+### Two-way preview
+
+In the interactive debug display hold the screen for three seconds, set or enter the parent PIN and wait for **Connected to Mac**. Choose an activity and review the timer. If another activity is running, keep it, replace it or queue the proposed step. Queue keeps the proposed end time, so a short step may not fit. The web page shows a snapshot. Select **Refresh** to see tablet changes. The debug app shares the local parent PIN with its normal launcher.
+
+Disconnect the emulator tunnel to try one offline timer. Start locally and reconnect with the same port. The tablet keeps the original deadline in a private one-entry journal across app restarts. It discards expired requests. An unknown or changed routine requires a parent to review both activities. During that review the child display continues the unexpired local timer. A lost acknowledgement triggers a retry with the identical command ID and original revision. A fresh demo instance cannot receive the old request without a new decision.
+
+Only the disposable Mac demo accepts these writes. The two public demo tokens are test values. No live NAS access or changes to the tablet release are needed. An ordinary child poll only fetches display data. The separate review request runs while parent controls are unlocked or a prior authorized edit needs reconciliation. The host integration test requires Go on PATH, builds the pinned NAS service for the host and starts it with temporary data on a loopback port.
+
+### Offline verification
+
+- The new proof failed before implementation, then the full NAS core build passed 198 obligations. Both generated targets now run 14 additional shared offline examples, bringing the Android total to 58.
+- Five `OutboxTest` cases and two `EditJournalTest` cases failed against placeholders. They now cover stale decisions, replay, expiry, a changed demo, restart and corrupt input. The initial `SyncRoundTripTest` could not load a review. It now exercises the JVM HTTP adapter against the real Go service and temporary SQLite database. A further test first exposed an unnecessary review fetch during locked child polling and passed after the change.
+- On an isolated emulator the initial long hold only revealed the time. The new PIN flow allowed dressing to start while disconnected, survive a force-stop and remain separate from a departure entered on the Mac. Confirming replacement updated the browser. An impossible queue initially hid the error and a later browser edit left the confirmation visible. Both issues were reproduced and corrected. The panel now stays open for the error and requires a new review after a changed revision.
+- `./check.sh clean lintDebug`, `./preview.sh` and `python3 sync-preview.py` exercise the builds, shared examples, reference rendering and display reconnection. Live deployment, physical tablet sync, multiple pending edits and concurrent two-tablet enrollment remain untested.

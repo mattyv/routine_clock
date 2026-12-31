@@ -15,7 +15,8 @@ class ProbeActivity : Activity() {
         super.onCreate(state)
         val outcome = runCatching {
             val report = checkClock(assets.open("clock.txt"), assets.open("commands.txt"))
-            report.copy(count = report.count + checkLifecycle(assets.open("lifecycle.txt")))
+            report.copy(count = report.count + checkLifecycle(assets.open("lifecycle.txt")) +
+                checkOffline(assets.open("offline.txt")))
         }
         setContentView(column().apply {
             setBackgroundColor(0xff0d151b.toInt())

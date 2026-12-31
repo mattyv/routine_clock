@@ -68,9 +68,9 @@ run_variant() {
     local variant="$1"
     install_variant "$variant"
     tablet shell am start -W -S -n clock.probe/.ProbeActivity
-    wait_for_screen "$variant" 'text="44 checks passed"'
+    wait_for_screen "$variant" 'text="58 checks passed"'
     tablet exec-out screencap -p > "build/$variant.png"
-    echo "$variant: 44 checks passed"
+    echo "$variant: 58 checks passed"
 }
 
 show_reference() {

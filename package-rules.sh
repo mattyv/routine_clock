@@ -11,7 +11,7 @@ source_file="$nas/core/RoutineClock.dfy"
 
 verify_inputs() {
   "$dafny" --version | grep '^4\.11\.0+'
-  echo "66f824066ed6219336e779d4d9e44661e7bd28492035aee3ceea9595cbd75b93  $source_file" | shasum -a 256 -c -
+  echo "2cc69604b63c44eb8f9bf11375d3bd13eee76cc81a6ca3e13f33e51fe98e149f  $source_file" | shasum -a 256 -c -
   case "$(uname -s)" in
     Darwin) digest=9a614f7227cbe750b5327ac64aabc0b48fd06723fbb5e9199fe40301f23542ea ;;
     Linux) digest=d45b08b29e5699642aa85fd20f263c0af85dd121045ee374149d2a26c86665f0 ;;
@@ -29,6 +29,7 @@ package_rules() {
   cp "$nas/internal/policy/testdata/clock.txt" build/fixtures/
   cp "$nas/internal/policy/testdata/commands.txt" build/fixtures/
   cp "$nas/internal/policy/testdata/lifecycle.txt" build/fixtures/
+  cp "$nas/internal/policy/testdata/offline.txt" build/fixtures/
 }
 
 verify_inputs
