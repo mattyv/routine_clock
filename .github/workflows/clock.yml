@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: mattyv/nas-search-mcp
-          ref: e26e71931d3828245f278ee98286aa2e16c12a54
+          ref: 6cb6f75e53e6aeb85b74d90ea682f247bfd7def4
           path: .tools/nas
           persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
@@ -53,6 +53,10 @@ jobs:
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
       - name: Compare Go and Kotlin and run debug and minified APKs
         run: ./preview.sh
+      - name: Verify the read-only display after a local disconnect
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 sync-preview.py
       - name: Show emulator diagnostics
         if: failure()
         run: tail -100 build/emulator.log || true

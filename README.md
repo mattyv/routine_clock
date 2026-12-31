@@ -84,3 +84,24 @@ Pending hardware checks include across-room legibility, audible chime, idle brig
 The first milestone-three GitHub run (52912220655) passed both sets of 44 checks, then UI Automator returned a null root on the first B4 capture. The preview script now waits for fresh XML containing the expected screen, with up to eight attempts. Only disposable CI emulators pre-confirm Android's immersive navigation tip. A shell double rejected stale text after eight attempts and accepted the expected text after one missing root. Local `./preview.sh` passed both APKs and the B4 assertion.
 
 Run 52913448725 lost the streamed release install with a broken pipe. A simulated first install failure exercised the fallback with a real non-streamed release install on RoutineClockTablet. A subsequent `./preview.sh` passed all three screen checks.
+
+## Milestone four · read-only display preview
+
+Run `./preview.sh` and then `python3 sync-preview.py`. The second command builds a disposable clock service from the adjacent NAS checkout, connects it only to RoutineClockTablet on port 5580 and checks an actual link interruption. It removes the temporary forwarding rule and returns to the B4 reference. Use the pinned NAS revision in the workflow or set NAS_ROOT to that checkout. Python 3.9 or later is required.
+
+For an interactive session, run `go run -tags sqlite_fts5 ./cmd/routine-clock -demo` in the NAS checkout. Open its printed loopback URL. With PORT set to the number in the URL, run the following in an Android SDK shell on the Mac.
+
+```sh
+adb -s emulator-5580 reverse --no-rebind tcp:$PORT tcp:$PORT
+adb -s emulator-5580 shell am start -W -S -n clock.probe/.MirrorActivity --ei port "$PORT"
+```
+
+Start a timed activity from the page. The debug display fetches a full snapshot every two seconds in the foreground. It shows the next name, hides expired timers and uses elapsed time for the active countdown if disconnected. It waits for the server to confirm the next step. Idle screens are black until tapped. This activity uses the disposable test credential on loopback. It cannot read or replace a saved tablet routine. Stop the service with Control-C and remove the tunnel with `adb -s emulator-5580 reverse --remove tcp:$PORT`.
+
+The installed release remains local-only. Device enrollment, secure remote transport, two-way commands, an offline schedule cache and live NAS tests remain open.
+
+### Evidence
+
+- `./gradlew testDebugUnitTest --tests '*MirrorTest'` first failed four examples against a placeholder. The elapsed clock, stale revisions, revision gaps, reconnect and idle cases now pass.
+- `python3 sync-preview.py` first failed to find the expected dressing countdown with an empty data source. The actual Go service, SQLite database, parent form and Android emulator now show dressing, retain it during a disconnect, and add breakfast after reconnection.
+- The Galaxy Tab S6 running Android 12 launched the local release, showed the live analogue and digital clock on tap, returned to idle and passed the 44 shared checks. No PIN, reboot, kiosk or remote sync tests ran on the physical device.
