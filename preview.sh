@@ -53,9 +53,20 @@ wait_for_screen() {
     return 1
 }
 
+install_variant() {
+    local variant="$1"
+    local apk="build/outputs/apk/$variant/RoutineClock-$variant.apk"
+    if tablet install -r "$apk"; then
+        return 0
+    fi
+    echo "Retrying $variant install without streaming" >&2
+    start_tablet
+    tablet install --no-streaming -r "$apk"
+}
+
 run_variant() {
     local variant="$1"
-    tablet install -r "build/outputs/apk/$variant/RoutineClock-$variant.apk"
+    install_variant "$variant"
     tablet shell am start -W -S -n clock.probe/.ProbeActivity
     wait_for_screen "$variant" 'text="44 checks passed"'
     tablet exec-out screencap -p > "build/$variant.png"
@@ -63,7 +74,7 @@ run_variant() {
 }
 
 show_reference() {
-    tablet install -r build/outputs/apk/debug/RoutineClock-debug.apk
+    install_variant debug
     if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
         # Keep first-use Android navigation tips off the disposable runner's preview.
         tablet shell settings put secure immersive_mode_confirmations confirmed

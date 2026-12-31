@@ -82,3 +82,5 @@ Pending hardware checks include across-room legibility, audible chime, idle brig
 ### Preview startup on CI
 
 The first milestone-three GitHub run (52912220655) passed both sets of 44 checks, then UI Automator returned a null root on the first B4 capture. The preview script now waits for fresh XML containing the expected screen, with up to eight attempts. Only disposable CI emulators pre-confirm Android's immersive navigation tip. A shell double rejected stale text after eight attempts and accepted the expected text after one missing root. Local `./preview.sh` passed both APKs and the B4 assertion.
+
+Run 52913448725 lost the streamed release install with a broken pipe. A simulated first install failure exercised the fallback with a real non-streamed release install on RoutineClockTablet. A subsequent `./preview.sh` passed all three screen checks.
