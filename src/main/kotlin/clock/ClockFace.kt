@@ -34,7 +34,8 @@ fun ClockFace(
     remaining: Long?,
     paused: Boolean,
     completed: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    upcoming: Boolean = false
 ) {
     val shirt = ImageBitmap.imageResource(R.drawable.shirt).asAndroidBitmap()
     val cereal = ImageBitmap.imageResource(R.drawable.cereal).asAndroidBitmap()
@@ -44,17 +45,21 @@ fun ClockFace(
         completed -> "Done"
         paused -> "Paused"
         remaining == null -> ""
-        dial.minutes == 1L -> "minute left"
-        else -> "minutes left"
+        else -> countdownStatus(dial.minutes, upcoming)
     }
     val number = if (remaining != null && !completed) dial.minutes.toString() else ""
-    val description = listOf(dial.timeLabel, activity, number, status, next.takeIf { it.isNotBlank() }?.let { "Next $it" })
+    val description = listOf(dial.timeLabel, if (upcoming) "Up next" else "", activity, number, status, next.takeIf { it.isNotBlank() }?.let { "Next $it" })
         .filterNot { it.isNullOrBlank() }.joinToString(", ")
     ComposeCanvas(modifier.fillMaxSize().semantics { contentDescription = description }) {
         drawIntoCanvas { canvas ->
-            face.draw(canvas.nativeCanvas, size.width, size.height, time, dial, activity, next, number, status)
+            face.draw(canvas.nativeCanvas, size.width, size.height, time, dial, activity, next, number, status, upcoming)
         }
     }
+}
+
+internal fun countdownStatus(minutes: Long, upcoming: Boolean): String {
+    val unit = if (minutes == 1L) "minute" else "minutes"
+    return if (upcoming) "$unit until start" else "$unit left"
 }
 
 // Coordinates follow the original B4 drawing at 1280 × 800 logical units.
@@ -68,7 +73,7 @@ private val background = 0xff090909.toInt()
 private val white = 0xffededed.toInt()
 private val grey = 0xffa8a8a8.toInt()
 private val mint = 0xff78d4bf.toInt()
-private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+private val medium by lazy { Typeface.create("sans-serif-medium", Typeface.NORMAL) }
 
 private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -78,7 +83,7 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
 
     fun draw(
         canvas: Canvas, width: Float, height: Float, time: LocalTime,
-        dial: Dial, activity: String, next: String, number: String, status: String
+        dial: Dial, activity: String, next: String, number: String, status: String, upcoming: Boolean
     ) = with(canvas) {
         save()
         drawColor(background)
@@ -95,6 +100,7 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
             label(dial.timeLabel, PANEL, CY, 126f, white, 448f)
         } else {
             label(dial.timeLabel, PANEL, 118f, 78f, white)
+            if (upcoming) label("Up next", PANEL, 181f, 28f, grey)
             currentActivity(activity, number, status)
         }
         if (next.isNotBlank()) nextActivity(next)

@@ -12,6 +12,7 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
     private val automaticWall: () -> Long = { -1L },
     private val api: ParentApi = ParentApi(port),
     cacheId: String = port.toString(),
+    val adminOrigin: String? = null,
     private val elapsedTime: () -> Long = SystemClock::elapsedRealtime
 ) {
     private val cache = WeekDisk(File(directory, "week-$cacheId.json"), boot)

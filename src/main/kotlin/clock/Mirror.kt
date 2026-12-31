@@ -2,12 +2,35 @@ package clock.probe
 
 internal data class DisplayStep(val name: String, val endsMs: Long)
 internal data class DisplaySnapshot(val revision: Long, val nowMs: Long, val current: DisplayStep?, val next: String?)
+private const val WARNING_WINDOW = 10 * MINUTE
+
 internal data class Mirror(val snapshot: DisplaySnapshot, val received: Long, val week: Week? = null) {
     fun frameAt(elapsed: Long) = week?.frame(snapshot, serverTimeAt(elapsed)) ?: snapshot
 
     fun wakeIn(elapsed: Long): Long? {
         val now = serverTimeAt(elapsed)
-        return week?.slots?.firstOrNull { it.start > now }?.let { it.start - now }
+        val untilStart = nextStart(now)?.start?.minus(now) ?: return null
+        return if (untilStart > WARNING_WINDOW) untilStart - WARNING_WINDOW else untilStart
+    }
+
+    private fun nextStart(now: Long) = week?.slots?.firstOrNull { it.start > now }
+
+    fun upcomingAt(elapsed: Long, silent: Boolean = false): DisplayStep? {
+        if (silent || remainingAt(elapsed) != null) return null
+        val now = serverTimeAt(elapsed)
+        val next = nextStart(now) ?: return null
+        if (next.start - now > WARNING_WINDOW) return null
+        return DisplayStep(next.name, next.start)
+    }
+
+    fun countdownAt(elapsed: Long, silent: Boolean = false): FaceCountdown? {
+        val remaining = remainingAt(elapsed)
+        if (remaining != null) {
+            val frame = frameAt(elapsed)
+            return FaceCountdown(requireNotNull(frame.current).name, frame.next.orEmpty(), remaining, false)
+        }
+        val warning = upcomingAt(elapsed, silent) ?: return null
+        return FaceCountdown(warning.name, "", warning.endsMs - serverTimeAt(elapsed), true)
     }
 
     fun acceptWeek(update: Mirror): Mirror {
@@ -40,3 +63,4 @@ internal data class Mirror(val snapshot: DisplaySnapshot, val received: Long, va
 
     private fun serverTimeAt(elapsed: Long) = snapshot.nowMs + (elapsed - received).coerceAtLeast(0)
 }
+internal data class FaceCountdown(val name: String, val next: String, val left: Long, val upcoming: Boolean)

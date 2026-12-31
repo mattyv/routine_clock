@@ -98,7 +98,7 @@ private fun MirrorFace(mirror: Mirror?, unlock: () -> Unit) {
     LaunchedEffect(mirror, revealUntil) {
         while (true) {
             elapsed = SystemClock.elapsedRealtime()
-            val left = mirror?.remainingAt(elapsed)
+            val left = mirror?.countdownAt(elapsed)?.left
             val clockEdge = MINUTE - Math.floorMod(System.currentTimeMillis(), MINUTE)
             val countdown = left?.let { Math.floorMod(it - 1, MINUTE) + 1 }
             delay(listOfNotNull(clockEdge, countdown, mirror?.wakeIn(elapsed), revealUntil - elapsed).filter { it > 0 }.min())
@@ -115,11 +115,10 @@ private fun MirrorFace(mirror: Mirror?, unlock: () -> Unit) {
         }
     }) {
         val tick = maxOf(elapsed, SystemClock.elapsedRealtime())
-        val left = mirror?.remainingAt(tick)
-        val active = mirror?.frameAt(tick)?.takeIf { left != null }
-        if (left != null || elapsed < revealUntil) {
-            ClockFace(LocalTime.now(), active?.current?.name.orEmpty(), active?.next.orEmpty(),
-                left, paused = false, completed = false)
+        val face = mirror?.countdownAt(tick)
+        if (face != null || elapsed < revealUntil) {
+            ClockFace(LocalTime.now(), face?.name.orEmpty(), face?.next.orEmpty(),
+                face?.left, paused = false, completed = false, upcoming = face?.upcoming == true)
         }
     }
 }

@@ -34,7 +34,7 @@ private fun reviewLabel(plan: Plan): String {
 }
 
 @Composable
-internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, close: () -> Unit) {
+internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, admin: (() -> Unit)? = null, close: () -> Unit) {
     val whenOpened = remember { session.applied }
     LaunchedEffect(session.applied) {
         if (session.applied != whenOpened) close()
@@ -58,6 +58,7 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, cl
                 Row(horizontalArrangement = Arrangement.spacedBy(42.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         RemoteSummary(state, session.online)
+                        if (admin != null) Button(onClick = admin) { Text("Open admin page") }
                         if (unlink != null) DisconnectClock(session, unlink)
                         if (session.notice.isNotBlank()) Text(session.notice, color = accent)
                     }

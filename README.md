@@ -176,3 +176,12 @@ Both TvTimeTest examples initially failed. Moving the activity presets out of th
 Under **Parent controls → New timer**, select **Leave home**. Choose **Leave at** for a fixed Hong Kong time, or **Minutes** for a countdown from confirmation. The initial suggestion is 15 minutes. Check the day and time on **Review timer** before starting. A fixed departure that expires during review must be chosen again.
 
 `./gradlew testDebugUnitTest --tests '*LeavingTimerTest'` first found the missing linked preset and then failed on a fixed deadline in the duration-only path. After the change, `./check.sh` passed all 70 Android unit tests, the shared rule checks and both builds. On a disposable RoutineClockTablet emulator connected to the local demo, switching between both options, reviewing the departure and starting it showed Leave home and 15 minutes left. Physical tablet verification requires reconnecting the Tab S6.
+
+### Parent dashboard and ten-minute preview
+
+Unlock the linked tablet and select **Open admin page**. It opens the paired HTTPS dashboard inside the parent controls. Return with **Back to controls**. Leaving the app or reaching the existing two-minute inactivity timeout closes the panel. Dashboard access still depends on the NAS allowing the tablet's Tailscale identity. The app PIN covers the in-app shortcut only. A separate browser uses its own access path.
+
+While idle, the display shows **Up next** for the last ten minutes before the next resolved step. Quiet hours suppress this silent preview. A running activity keeps its countdown and next-step label. The preview uses the same cached schedule and server clock as active steps.
+
+- `./gradlew testDebugUnitTest --tests '*UpcomingTest'` first failed on the missing early wake, server-time preview and unlocked destination. Admin origin tests rejected legitimate HTTPS navigation with the initial deny-all implementation. The face wording test first lacked its formatter.
+- `./check.sh` passed 78 Android tests, shared rule checks and both builds. A disposable emulator connected to a temporary NAS demo showed the scheduled activity with nine minutes until start. The physical Tab S6 accepted the release in place, matched the APK checksum, opened ClockActivity and reached the dashboard over HTTPS. To verify the full embedded page on hardware, unlock the parent panel and open the admin page.

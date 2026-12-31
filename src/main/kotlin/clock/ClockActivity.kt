@@ -46,6 +46,7 @@ class ClockActivity : ComponentActivity() {
     private var preferences by mutableStateOf(Preferences())
     private var now by mutableStateOf(Moment(0, 0, 0, ZoneId.systemDefault()))
     private var revealUntil by mutableLongStateOf(0)
+    private var adminOpen by mutableStateOf(false)
     private var unlocked by mutableStateOf(false)
     private var failed by mutableStateOf(false)
     private val boot by lazy { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1) }
@@ -63,12 +64,15 @@ class ClockActivity : ComponentActivity() {
         restoreLink()
         observeLink()
         setContent {
-            BackHandler { if (unlocked) closePanel() }
+            BackHandler { if (adminOpen) adminOpen = false else if (unlocked) closePanel() }
             val remote = linked
-            if (remote != null && unlocked) {
-                EditPanel(remote, ::disconnect, ::closePanel)
+            val destination = adminDestination(remote?.adminOrigin, unlocked, adminOpen)
+            if (destination != null) {
+                AdminPage(destination) { adminOpen = false }
+            } else if (remote != null && unlocked) {
+                EditPanel(remote, ::disconnect, { adminOpen = true }, ::closePanel)
             } else if (remote != null) {
-                ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin, remote.childClock())
+                ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin, remote.childClock()?.countdownAt(now.elapsed, quiet(preferences.options, now)))
             } else if (unlocked) {
                 ParentPanel(preferences, now, failed, ::submit, ::adjust, ::configure,
                     ::closePanel, { changeParentPin(this) }, { finishAndRemoveTask() }, ::connect)
@@ -94,6 +98,7 @@ class ClockActivity : ComponentActivity() {
                 System.currentTimeMillis() else -1L
         },
         api = ParentApi.https(link.origin, link.readToken, link.commandToken),
+        adminOrigin = link.origin,
         cacheId = link.cacheId
     )
 
@@ -150,6 +155,7 @@ class ClockActivity : ComponentActivity() {
 
     // A rapid task switch may resume before Android ever calls onStop.
     override fun onPause() {
+        adminOpen = false
         unlocked = false
         revealUntil = 0
         handler.removeCallbacks(relock)
@@ -187,6 +193,7 @@ class ClockActivity : ComponentActivity() {
     }
 
     private fun closePanel() {
+        adminOpen = false
         unlocked = false
         handler.removeCallbacks(relock)
         reveal()
@@ -206,7 +213,7 @@ class ClockActivity : ComponentActivity() {
         updateBrightness()
         handler.removeCallbacks(wake)
         val remote = linked?.childClock()
-        val left = remote?.remainingAt(now.elapsed)
+        val left = remote?.countdownAt(now.elapsed, quiet(preferences.options, now))?.left
         val edge = left?.let { Math.floorMod(it - 1, MINUTE) + 1 }
         handler.postDelayed(wake, listOfNotNull(nextWake(preferences.session, now, revealUntil),
             edge, remote?.wakeIn(now.elapsed)).filter { it > 0 }.min())
@@ -263,7 +270,7 @@ class ClockActivity : ComponentActivity() {
         val limit = options.brightness.coerceIn(10,100) / 100f
         val brightness = when {
             unlocked -> limit
-            !visible(preferences.session, now, revealUntil) && linked?.childClock()?.remainingAt(now.elapsed) == null -> 0.01f
+            !visible(preferences.session, now, revealUntil) && linked?.childClock()?.countdownAt(now.elapsed, quiet(options, now)) == null -> 0.01f
             quiet(options, now) -> minOf(limit, 0.08f)
             else -> limit
         }
@@ -282,7 +289,7 @@ class ClockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit, remote: Mirror? = null) {
+private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit, remote: FaceCountdown? = null) {
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
@@ -294,11 +301,9 @@ private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () 
             }
         }
     }) {
-        val left = remote?.remainingAt(now.elapsed)
-        if (remote != null && left != null) {
-            val frame = remote.frameAt(now.elapsed)
-            ClockFace(now.local.toLocalTime(), frame.current?.name.orEmpty(), frame.next.orEmpty(),
-                left, paused = false, completed = false)
+        if (remote != null) {
+            ClockFace(now.local.toLocalTime(), remote.name, remote.next, remote.left,
+                paused = false, completed = false, upcoming = remote.upcoming)
         } else if (visible(s, now, revealUntil)) {
             val current = s.current.takeUnless { s.waiting }
             ClockFace(now.local.toLocalTime(), current?.plan?.name.orEmpty(), s.queue.firstOrNull()?.name.orEmpty(),
@@ -307,3 +312,6 @@ private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () 
         }
     }
 }
+
+internal fun adminDestination(origin: String?, unlocked: Boolean, requested: Boolean): String? =
+    origin?.takeIf { unlocked && requested }
