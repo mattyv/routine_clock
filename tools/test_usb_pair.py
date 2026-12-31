@@ -33,6 +33,16 @@ class Transfer(unittest.TestCase):
         self.assertEqual(data, LINE.replace(" ", "%s") + "\n")
 
     @patch("usb_pair.tablet")
+    def test_each_supported_tablet_requires_the_clock(self, tablet):
+        for model in ("SM-T865", "TB330FU"):
+            with self.subTest(model=model):
+                tablet.side_effect = [model, "other app"]
+                with self.assertRaises(SystemExit):
+                    usb_pair.ensure_clock_focused()
+                tablet.side_effect = [model, "mCurrentFocus=Window{123 u0 clock.probe/clock.probe.ClockActivity}"]
+                usb_pair.ensure_clock_focused()
+
+    @patch("usb_pair.tablet")
     def test_wrong_device_or_app_blocks_transfer(self, tablet):
         for replies in (["another model"], ["SM-T865", "other app"]):
             tablet.side_effect = replies

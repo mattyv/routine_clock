@@ -8,11 +8,14 @@ import warnings
 
 ADB = Path.home() / "Library/Android/sdk/platform-tools/adb"
 
+SUPPORTED_MODELS = {"SM-T865", "TB330FU"}
+
+
 def pair():
     warnings.simplefilter("error", getpass.GetPassWarning)
     line = getpass.getpass("Paste the NAS line here and press Return (hidden): ")
     config = configuration(line, os.getenv("CLOCK_ORIGIN"))
-    input("Tap the empty Configuration field on the Tab S6, then press Return on the Mac: ")
+    input("Tap the empty Configuration field on the tablet, then press Return on the Mac: ")
     ensure_clock_focused()
     type_over_usb(config)
     print("USB input sent. Tap Link on the tablet.")
@@ -40,10 +43,10 @@ def tablet(command, data=""):
                           capture_output=True, check=True, timeout=15).stdout.strip()
 
 def ensure_clock_focused():
-    if tablet("getprop ro.product.model") != "SM-T865":
-        sys.exit("Connect just the Tab S6 by USB.")
+    if tablet("getprop ro.product.model") not in SUPPORTED_MODELS:
+        sys.exit("Connect just the Tab S6 or Lenovo TB330FU by USB.")
     if "clock.probe/clock.probe.ClockActivity" not in tablet("dumpsys window | grep mCurrentFocus"):
-        sys.exit("Open Routine Clock on the Tab S6 first.")
+        sys.exit("Open Routine Clock on the tablet first.")
 
 def type_over_usb(config):
     tablet('IFS= read -r line && input text "$line"', config.replace(" ", "%s") + "\n")
