@@ -30,7 +30,9 @@ Keep the matching nas-search-mcp checkout beside this folder or set NAS_ROOT. It
 
 The examples inject timestamps, running state, confirmation and revisions. No fake scheduler or external services are involved. The proof covers remaining time, rounding and permission to start. The adapters, Android runtime, display and eventual transactional revision check remain outside it.
 
-**Physical device pending.** After reviewing the emulator and choosing to proceed, enable USB debugging and authorize the Mac. Confirm the Tab S6 serial with `adb devices -l`. For each APK under build/outputs/apk, run `adb -s SERIAL install -r APK_PATH` then `adb -s SERIAL shell am start -W -S -n clock.probe/.ProbeActivity`. Verify the nine checks on each build.
+**Physical device verified.** On 31 December 2026 the Galaxy Tab S6 (SM-T865, Android 12, API 32) ran both variants from 3a6e857. Both cold launches succeeded. UI Automator reported nine checks passed in each build and the app text matched byte for byte. This completes the milestone-one integration check. The test app uses fixed examples. Live countdown, kiosk and reboot checks remain for later milestones.
+
+To repeat, enable USB debugging and authorize the Mac. Confirm the Tab S6 serial with `adb devices -l`. For each APK under build/outputs/apk, run `adb -s SERIAL install -r APK_PATH` then `adb -s SERIAL shell am start -W -S -n clock.probe/.ProbeActivity`. Verify the nine checks on each build.
 
 **Emulator verified.** On Android 15 (API 35, ARM64, 2560 × 1600), the first preview script rejected the correct emulator because its name ended with a carriage return. After normalizing that line ending, `./preview.sh` launched debug and minified release. Both reported nine passes through Android UI Automator and produced byte-identical screenshots. The emulator does not validate Samsung firmware, kiosk mode or reboot behaviour.
 
