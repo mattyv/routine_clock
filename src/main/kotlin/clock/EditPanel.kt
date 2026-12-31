@@ -2,6 +2,8 @@ package clock.probe
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -34,7 +36,8 @@ private fun reviewLabel(plan: Plan): String {
 }
 
 @Composable
-internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, admin: (() -> Unit)? = null, close: () -> Unit) {
+internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, admin: (() -> Unit)? = null,
+                       sound: Boolean = false, onSound: ((Boolean) -> Unit)? = null, close: () -> Unit) {
     val whenOpened = remember { session.applied }
     LaunchedEffect(session.applied) {
         if (session.applied != whenOpened) close()
@@ -58,6 +61,16 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, ad
                 Row(horizontalArrangement = Arrangement.spacedBy(42.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         RemoteSummary(state, session.online)
+                        if (onSound != null) {
+                            Row(Modifier.toggleable(value = sound, role = Role.Switch, onValueChange = onSound),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Chime on this tablet", fontSize = 20.sp)
+                                    Text("At timer end · Silent during quiet hours", color = muted)
+                                }
+                                Switch(checked = sound, onCheckedChange = null)
+                            }
+                        }
                         if (admin != null) Button(onClick = admin) { Text("Open admin page") }
                         if (unlink != null) DisconnectClock(session, unlink)
                         if (session.notice.isNotBlank()) Text(session.notice, color = accent)

@@ -1,0 +1,58 @@
+package clock.probe
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class FinishTest {
+    private val end = 100_000L
+    private val tv = Slot("TV time", 0, end)
+    private val teeth = Slot("Teeth", end, end + MINUTE)
+    private fun clock(vararg slots: Slot, origin: Long = 0) =
+        Mirror(DisplaySnapshot(1, origin, null, null), 0, Week("test", 1, 10 * MINUTE, slots.toList()))
+    private val cue = LinkedFinish()
+
+    @Test fun refreshedWeekCanDropExpiredSlot() {
+        assertFalse(cue.update(clock(tv), end - 1, true, false))
+        assertTrue(cue.update(clock(), end, true, false))
+        assertEquals(Finish("TV time", end + 20000), cue.screen)
+        assertFalse(cue.update(clock(), end + 19999, true, false))
+        assertNotNull(cue.screen)
+        assertFalse(cue.update(clock(), end + 20000, true, false))
+        assertNull(cue.screen)
+    }
+
+    @Test fun cachedStepsChimeOnceAndKeepTheNextStepVisible() {
+        val offline = clock(tv, teeth)
+        cue.update(offline, end - 1, true, false)
+        assertTrue(cue.update(offline, end, true, false))
+        assertEquals(end + 20000, cue.ringUntil)
+        assertNull(cue.screen)
+        assertFalse(cue.update(offline, end + 1, true, false))
+        assertFalse(cue.update(offline, teeth.end, false, false))
+        assertEquals("Teeth", cue.screen?.name)
+    }
+
+    @Test fun cancellationsQuietHoursAndLateReconnectAreSilent() {
+        cue.update(clock(tv), end - 2, true, false)
+        cue.update(clock(), end - 1, true, false)
+        assertFalse(cue.update(clock(), end, true, false))
+        assertNull(cue.screen)
+        cue.update(clock(tv), end - 1, true, false)
+        assertFalse(cue.update(clock(tv), end, true, true))
+        assertNull(cue.screen)
+        assertFalse(cue.update(clock(tv), end + 1, true, false))
+        assertNull(cue.screen)
+        cue.update(clock(teeth), end, true, false)
+        assertFalse(cue.update(clock(), teeth.end + 20000, true, false))
+        assertNull(cue.screen)
+    }
+
+    @Test fun extensionAndServerTimeAreRespected() {
+        cue.update(clock(tv), end - 2, true, false)
+        cue.update(clock(tv.copy(end = end + MINUTE)), end - 1, true, false)
+        assertFalse(cue.update(clock(tv.copy(end = end + MINUTE)), end, true, false))
+        assertNull(cue.screen)
+        assertTrue(cue.update(clock(origin = 3000), end + MINUTE - 2000, true, false))
+        assertEquals(end + MINUTE + 17000, cue.screen?.until)
+    }
+}

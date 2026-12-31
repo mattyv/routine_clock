@@ -40,6 +40,10 @@ import android.widget.Toast
 class ClockActivity : ComponentActivity() {
     private val links by lazy { LinkStore(this) }
     private var linked by mutableStateOf<PreviewSession?>(null)
+    private var finishes = LinkedFinish()
+    private var linkedFinish by mutableStateOf<Finish?>(null)
+    private var ringUntil by mutableLongStateOf(0L)
+    private var localFinishedName by mutableStateOf("")
     private var linkFailed = false
     private lateinit var store: ClockStore
     private val handler = Handler(Looper.getMainLooper())
@@ -70,14 +74,19 @@ class ClockActivity : ComponentActivity() {
             if (destination != null) {
                 AdminPage(destination) { adminOpen = false }
             } else if (remote != null && unlocked) {
-                EditPanel(remote, ::disconnect, { adminOpen = true }, ::closePanel)
+                EditPanel(remote, ::disconnect, { adminOpen = true }, sound = preferences.options.sound,
+                    onSound = ::setSound, close = ::closePanel)
             } else if (remote != null) {
-                ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin, remote.childClock()?.countdownAt(now.elapsed, quiet(preferences.options, now)))
+                val silent = quiet(preferences.options, now)
+                ChildDisplay(Session(), now, revealUntil, ::reveal, ::askForPin,
+                    remote.childClock()?.countdownAt(now.elapsed, silent), linkedFinish?.name, ringUntil > now.elapsed)
             } else if (unlocked) {
                 ParentPanel(preferences, now, failed, ::submit, ::adjust, ::configure,
                     ::closePanel, { changeParentPin(this) }, { finishAndRemoveTask() }, ::connect)
             } else {
-                ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin)
+                val completed = now.wall < preferences.session.doneUntil && !quiet(preferences.options, now)
+                ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin,
+                    finished = localFinishedName.takeIf { completed }, ring = ringUntil > now.elapsed)
             }
         }
     }
@@ -136,6 +145,9 @@ class ClockActivity : ComponentActivity() {
         try {
             remote.forgetWeek()
             links.clear()
+            finishes = LinkedFinish()
+            linkedFinish = null
+            ringUntil = 0L
             linked = null
             closePanel()
         } catch (_: Exception) {
@@ -208,15 +220,24 @@ class ClockActivity : ComponentActivity() {
         now = Moment(System.currentTimeMillis(), SystemClock.elapsedRealtime(), boot, ZoneId.systemDefault())
         val result = tick(preferences.session, now, preferences.options)
         if (result.session != preferences.session && persist(preferences.copy(session = result.session))) {
+            if (result.ringFor > 0) {
+                localFinishedName = result.finished.orEmpty()
+                ringUntil = now.elapsed + result.ringFor
+            }
             if (result.chime) chime()
         }
+        val remote = linked?.childClock()
+        val silent = quiet(preferences.options, now)
+        if (finishes.update(remote, now.elapsed, preferences.options.sound, silent)) chime()
+        linkedFinish = finishes.screen
+        if (linked != null) ringUntil = finishes.ringUntil
+        if (silent || now.elapsed >= ringUntil) ringUntil = 0L
         updateBrightness()
         handler.removeCallbacks(wake)
-        val remote = linked?.childClock()
-        val left = remote?.countdownAt(now.elapsed, quiet(preferences.options, now))?.left
+        val left = remote?.countdownAt(now.elapsed, silent)?.left
         val edge = left?.let { Math.floorMod(it - 1, MINUTE) + 1 }
         handler.postDelayed(wake, listOfNotNull(nextWake(preferences.session, now, revealUntil),
-            edge, remote?.wakeIn(now.elapsed)).filter { it > 0 }.min())
+            edge, remote?.wakeIn(now.elapsed), ringUntil - now.elapsed).filter { it > 0 }.min())
     }
 
     private fun submit(plan: Plan, revision: Long, choice: Choice): Change {
@@ -235,8 +256,16 @@ class ClockActivity : ComponentActivity() {
     private fun commit(change: Change, base: Preferences): Change {
         if (change.message.isNotEmpty()) return change
         if (!persist(base.copy(session = change.state))) return Change(preferences.session, "save")
+        ringUntil = 0L
         closePanel()
         return change
+    }
+
+    private fun setSound(enabled: Boolean) {
+        if (!persist(preferences.copy(options = preferences.options.copy(sound = enabled)))) {
+            Toast.makeText(this, "Could not save chime setting.", Toast.LENGTH_LONG).show()
+        }
+        refresh()
     }
 
     private fun configure(options: Options, defaults: Map<String, Int>) {
@@ -270,7 +299,7 @@ class ClockActivity : ComponentActivity() {
         val limit = options.brightness.coerceIn(10,100) / 100f
         val brightness = when {
             unlocked -> limit
-            !visible(preferences.session, now, revealUntil) && linked?.childClock()?.countdownAt(now.elapsed, quiet(options, now)) == null -> 0.01f
+            linkedFinish == null && !visible(preferences.session, now, revealUntil) && linked?.childClock()?.countdownAt(now.elapsed, quiet(options, now)) == null -> 0.01f
             quiet(options, now) -> minOf(limit, 0.08f)
             else -> limit
         }
@@ -289,7 +318,7 @@ class ClockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit, remote: FaceCountdown? = null) {
+private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit, remote: FaceCountdown? = null, finished: String? = null, ring: Boolean = false) {
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
@@ -301,14 +330,16 @@ private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () 
             }
         }
     }) {
-        if (remote != null) {
+        if (finished != null && remote?.upcoming != false) {
+            ClockFace(now.local.toLocalTime(), finished, "", null, paused = false, completed = true)
+        } else if (remote != null) {
             ClockFace(now.local.toLocalTime(), remote.name, remote.next, remote.left,
-                paused = false, completed = false, upcoming = remote.upcoming)
+                paused = false, completed = false, upcoming = remote.upcoming, ring = ring)
         } else if (visible(s, now, revealUntil)) {
             val current = s.current.takeUnless { s.waiting }
             ClockFace(now.local.toLocalTime(), current?.plan?.name.orEmpty(), s.queue.firstOrNull()?.name.orEmpty(),
                 if (current == null) null else remaining(s, now), current?.paused != null,
-                now.wall < s.doneUntil)
+                completed = false, ring = ring)
         }
     }
 }

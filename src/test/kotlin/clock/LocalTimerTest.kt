@@ -32,9 +32,18 @@ class LocalTimerTest {
         assertTrue(result.chime)
         assertNull(result.session.current)
         assertFalse(tick(result.session, after(120001), sound).chime)
-        assertTrue(visible(result.session, after(134999), 0))
-        assertFalse(visible(result.session, after(135000), 0))
+        assertTrue(visible(result.session, after(139999), 0))
+        assertFalse(visible(result.session, after(140000), 0))
         assertFalse(tick(timer, after(135000), sound).chime)
+    }
+
+    @Test fun transitionSignalsCompletionWithoutDelayingBreakfast() {
+        val result = tick(timer.copy(queue = listOf(cereal)), after(120000), Options())
+        assertEquals("Brush teeth", result.finished)
+        assertEquals("Breakfast", result.session.current?.plan?.name)
+        assertEquals(5 * MINUTE, remaining(result.session, after(120000)))
+        assertFalse(result.chime)
+        assertEquals(20000L, result.ringFor)
     }
 
     @Test fun quietAcrossMidnight() {

@@ -185,3 +185,13 @@ While idle, the display shows **Up next** for the last ten minutes before the ne
 
 - `./gradlew testDebugUnitTest --tests '*UpcomingTest'` first failed on the missing early wake, server-time preview and unlocked destination. Admin origin tests rejected legitimate HTTPS navigation with the initial deny-all implementation. The face wording test first lacked its formatter.
 - `./check.sh` passed 78 Android tests, shared rule checks and both builds. A disposable emulator connected to a temporary NAS demo showed the scheduled activity with nine minutes until start. The physical Tab S6 accepted the release in place, matched the APK checksum, opened ClockActivity and reached the dashboard over HTTPS. To verify the full embedded page on hardware, unlock the parent panel and open the admin page.
+
+### Timer completion and paired tablet sound
+
+Open Parent controls and switch on **Chime on this tablet** to hear a short tone through the media channel. Each tablet keeps its own setting. Quiet hours suppress the sound and finish prompt. The tablet watches the current step while the clock runs, including cached steps when disconnected. It does not replay old completions on launch.
+
+At expiry a mint outline appears for 20 seconds. When the next step starts immediately its countdown remains visible. Otherwise the clock shows the finished activity, a tick and **All done**. The visual duration is independent of the shared 15-second limit for playing a late chime. No NAS update is required.
+
+- Before implementation, `./gradlew testDebugUnitTest --tests '*FinishTest' --tests '*LocalTimerTest'` failed three linked expiry examples and the local 20-second boundary. Two additional transition tests failed before the mint ring was implemented. Both suites now pass.
+- `./check.sh lintDebug` passed 83 unit tests and both builds with 19 lint warnings and no errors. The shared rules were unchanged. Controlled clock tests check the chime decision, not speaker output.
+- `./preview.sh` passed 58 checks on each emulator build and verified the completion and B4 reference screens. `python3 sync-preview.py` passed against a disposable local service. The release APK installed on the Lenovo and its checksum matched. Physical sound and live expiry remain unverified.

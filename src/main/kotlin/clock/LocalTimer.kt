@@ -21,7 +21,7 @@ data class Session(
     val revision: Long = 0, val doneUntil: Long = 0, val waiting: Boolean = false
 )
 data class Options(val quietStart: Int = 0, val quietEnd: Int = 0, val sound: Boolean = false, val brightness: Int = 60)
-data class Tick(val session: Session, val chime: Boolean = false)
+data class Tick(val session: Session, val chime: Boolean = false, val finished: String? = null, val ringFor: Long = 0)
 enum class Choice { Ask, Replace, Queue }
 enum class Control { Pause, Resume, Skip, Wait, Cancel, Extend }
 data class Change(val state: Session, val message: String = "", val offer: Long = 0)
@@ -63,20 +63,25 @@ fun tick(s: Session, now: Moment, options: Options): Tick {
     val restoring = s.current?.start?.boot?.let { it != now.boot } ?: false
     var state = s
     var ring = false
+    var finished: String? = null
+    var ringFor = 0L
+    fun result(session: Session) = Tick(session, ring, finished, ringFor)
     while (true) {
-        val active = state.current ?: return Tick(state, ring)
-        if (active.paused != null) return Tick(state, ring)
-        val end = active.endAt(now) ?: return Tick(state, ring)
+        val active = state.current ?: return result(state)
+        if (active.paused != null) return result(state)
+        val end = active.endAt(now) ?: return result(state)
         val action = Rules.ExpiryAction(now.wall.toBigInteger(), end.toBigInteger(), state.queue.isNotEmpty())
         if (action == Rules.NotDue()) {
             val anchored = active.anchor(now, end)
-            return Tick(if (anchored == active) state else state.copy(current = anchored), ring)
+            return result(if (anchored == active) state else state.copy(current = anchored))
         }
         val silent = quiet(options, now) || state.waiting || restoring
         ring = ring || Rules.ShouldChime(options.sound, silent, now.wall.toBigInteger(), end.toBigInteger())
+        ringFor = if (silent) 0L else (FINISH_DISPLAY_MS - (now.wall - end)).coerceAtLeast(0L)
+        finished = active.plan.name.takeIf { ringFor > 0 }
         if (action == Rules.Complete()) {
-            val until = if (silent) 0 else end + Rules.CompletionMillis().toLong()
-            return Tick(Session(revision = state.revision + 1, doneUntil = until), ring)
+            val until = if (silent) 0 else end + FINISH_DISPLAY_MS
+            return result(Session(revision = state.revision + 1, doneUntil = until))
         }
         // Consume one queued step each time. A late wake never restarts a missed timer.
         val transition = if (active.plan.deadline == null) end else maxOf(end, active.start.wall)

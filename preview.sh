@@ -79,6 +79,9 @@ show_reference() {
         # Keep first-use Android navigation tips off the disposable runner's preview.
         tablet shell settings put secure immersive_mode_confirmations confirmed
     fi
+    tablet shell am start -W -S -n clock.probe/.ReferenceActivity --ez finished true
+    wait_for_screen finish 'content-desc="7:25, Breakfast, All done"'
+    tablet exec-out screencap -p > build/finish.png
     tablet shell am start -W -S -n clock.probe/.ReferenceActivity
     wait_for_screen reference 'content-desc="7:10, Get dressed, 15, minutes left, Next Breakfast"'
     tablet exec-out screencap -p > build/reference.png

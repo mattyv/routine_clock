@@ -13,6 +13,10 @@ class ReferenceActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
-        setContent { ClockFace(LocalTime.of(7,10), "Get dressed", "Breakfast", 15 * MINUTE, false, false) }
+        val finished = intent.getBooleanExtra("finished", false)
+        setContent {
+            if (finished) ClockFace(LocalTime.of(7,25), "Breakfast", "", null, false, true)
+            else ClockFace(LocalTime.of(7,10), "Get dressed", "Breakfast", 15 * MINUTE, false, false)
+        }
     }
 }

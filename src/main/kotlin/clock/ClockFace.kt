@@ -35,14 +35,15 @@ fun ClockFace(
     paused: Boolean,
     completed: Boolean,
     modifier: Modifier = Modifier,
-    upcoming: Boolean = false
+    upcoming: Boolean = false,
+    ring: Boolean = completed
 ) {
     val shirt = ImageBitmap.imageResource(R.drawable.shirt).asAndroidBitmap()
     val cereal = ImageBitmap.imageResource(R.drawable.cereal).asAndroidBitmap()
     val face = remember(shirt, cereal) { Face(shirt, cereal) }
     val dial = Dial(time, remaining)
     val status = when {
-        completed -> "Done"
+        completed -> "All done"
         paused -> "Paused"
         remaining == null -> ""
         else -> countdownStatus(dial.minutes, upcoming)
@@ -52,7 +53,7 @@ fun ClockFace(
         .filterNot { it.isNullOrBlank() }.joinToString(", ")
     ComposeCanvas(modifier.fillMaxSize().semantics { contentDescription = description }) {
         drawIntoCanvas { canvas ->
-            face.draw(canvas.nativeCanvas, size.width, size.height, time, dial, activity, next, number, status, upcoming)
+            face.draw(canvas.nativeCanvas, size.width, size.height, time, dial, activity, next, number, status, upcoming, completed, ring)
         }
     }
 }
@@ -83,7 +84,7 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
 
     fun draw(
         canvas: Canvas, width: Float, height: Float, time: LocalTime,
-        dial: Dial, activity: String, next: String, number: String, status: String, upcoming: Boolean
+        dial: Dial, activity: String, next: String, number: String, status: String, upcoming: Boolean, completed: Boolean, ring: Boolean
     ) = with(canvas) {
         save()
         drawColor(background)
@@ -92,6 +93,13 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         scale(scale, scale)
         // Shift the fixed numerals by a few pixels without animating the face.
         translate((time.minute % 3 - 1) * 1.5f, (time.minute / 3 % 3 - 1) * 1.5f)
+        if (ring) {
+            ink.style = Paint.Style.STROKE
+            ink.strokeWidth = 7f
+            ink.color = mint
+            drawCircle(CX, CY, RADIUS + 5f, ink)
+            ink.style = Paint.Style.FILL
+        }
         countdown(dial)
         numerals(dial)
         hands(dial)
@@ -101,7 +109,8 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         } else {
             label(dial.timeLabel, PANEL, 118f, 78f, white)
             if (upcoming) label("Up next", PANEL, 181f, 28f, grey)
-            currentActivity(activity, number, status)
+            if (completed) finishedActivity(activity, status)
+            else currentActivity(activity, number, status)
         }
         if (next.isNotBlank()) nextActivity(next)
         restore()
@@ -138,6 +147,16 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         radial(dial.minuteAngle, 0f, 200f, mint, 10f)
         radial(dial.minuteAngle, 273f, 299f, mint, 6f)
         drawCircle(CX, CY, 13f, ink)
+    }
+
+    private fun Canvas.finishedActivity(activity: String, status: String) {
+        if (activity.isNotBlank()) {
+            illustration(activity, PANEL, 282f, 190f, 175f)
+            label(activity, PANEL, 421f, 48f, white, 426f)
+        }
+        line(PANEL - 58f, 536f, PANEL - 17f, 577f, mint, 18f)
+        line(PANEL - 17f, 577f, PANEL + 63f, 494f, mint, 18f)
+        label(status, PANEL, 668f, 76f, mint, 430f)
     }
 
     private fun Canvas.currentActivity(activity: String, number: String, status: String) {
