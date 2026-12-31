@@ -10,7 +10,7 @@ Run `./check.sh clean` to rebuild without launching Android. For Android Studio,
 
 ## Setup on another Apple Silicon Mac
 
-Use Android Studio's bundled JDK, Android SDK platform 36, build tools 36.0.0, platform tools, the emulator and Go 1.25 or later. The wrapper pins Gradle 9.3.1. With Android command line tools on PATH and ANDROID_HOME set to the SDK directory, create the preview device once.
+Use Android Studio's bundled JDK, Android SDK platform 36, build tools 36.0.0, platform tools, the emulator and Go 1.25 or later. The wrapper pins Gradle 9.6.0 with Android Gradle Plugin 9.5.3. With Android command line tools on PATH and ANDROID_HOME set to the SDK directory, create the preview device once.
 
 ```sh
 sdkmanager --sdk_root="$ANDROID_HOME" "emulator" "system-images;android-35;default;arm64-v8a"
