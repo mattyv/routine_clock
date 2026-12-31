@@ -1,0 +1,51 @@
+name: Routine Clock
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NAS_ROOT: ${{ github.workspace }}/.tools/nas
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: mattyv/nas-search-mcp
+          ref: 8af6e734c17b5402d3372d2b0821a9ae16f1cb4a
+          path: .tools/nas
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.25.x'
+          cache-dependency-path: .tools/nas/go.sum
+      - name: Verify Dafny and regenerate Go
+        working-directory: .tools/nas
+        run: |
+          mkdir -p .tools
+          curl -fsSL --retry 3 -o .tools/dafny.zip https://github.com/dafny-lang/dafny/releases/download/v4.11.0/dafny-4.11.0-x64-ubuntu-22.04.zip
+          echo 'a46a9ff7cdd720f7955854c78e95df13f4cfe6b80691b05f8654fe19e8267179  .tools/dafny.zip' | sha256sum -c -
+          unzip -q .tools/dafny.zip -d .tools
+          GOBIN="$PWD/.tools/bin" go install golang.org/x/tools/cmd/goimports@v0.42.0
+          scripts/build-core.sh
+          git diff --exit-code -- generated
+      - name: Prepare Android tablet
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;default;x86_64'
+          avdmanager create avd -n RoutineClockTablet -k 'system-images;android-35;default;x86_64' -d medium_tablet <<< no
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Compare Go and Kotlin and run debug and minified APKs
+        run: ./preview.sh
+      - name: Show emulator diagnostics
+        if: failure()
+        run: tail -100 build/emulator.log || true

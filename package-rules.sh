@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+nas="${NAS_ROOT:-../nas-search-mcp}"
+dafny="${DAFNY:-$nas/.tools/dafny/dafny}"
+runtime="$(dirname "$dafny")/DafnyRuntime.jar"
+source_file="$nas/core/RoutineClock.dfy"
+
+verify_inputs() {
+  "$dafny" --version | grep '^4\.11\.0+'
+  echo "bc289d2cec53794b85ceeddfc9e3c0b9a51cddba71b905e39b1738d6cc0d6558  $source_file" | shasum -a 256 -c -
+  case "$(uname -s)" in
+    Darwin) digest=9a614f7227cbe750b5327ac64aabc0b48fd06723fbb5e9199fe40301f23542ea ;;
+    Linux) digest=d45b08b29e5699642aa85fd20f263c0af85dd121045ee374149d2a26c86665f0 ;;
+    *) echo "Unsupported Dafny runtime" >&2; exit 1 ;;
+  esac
+  echo "$digest  $runtime" | shasum -a 256 -c -
+}
+
+package_rules() {
+  mkdir -p build/rules build/fixtures
+  "$dafny" translate java "$source_file" --output build/clock
+  javac --release 17 -cp "$runtime" -d build/classes-clock build/clock-java/RoutineClock/__default.java
+  jar cf build/rules/clock.jar -C build/classes-clock RoutineClock
+  cp "$runtime" build/rules/
+  cp "$nas/internal/policy/testdata/clock.txt" build/fixtures/
+}
+
+verify_inputs
+package_rules

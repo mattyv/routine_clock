@@ -1,0 +1,71 @@
+# Family routine clock
+
+Design baseline · 31 December 2026 · Galaxy Tab S6 · Reference mockup Clock-B4.png
+
+The boys should be able to glance at the clock, identify the current activity and return to it. Keep the display quiet and predictable. No rewards, scoring, decorative motion or child-operated controls.
+
+## Display contract
+
+- Use full-screen landscape. Stay black until a tap or an active countdown. A tap reveals the clock for 15 seconds. Untimed activities remain available on tap. During configurable quiet hours suppress prompts and sound and dim the clock.
+- Use a conventional face on the left with 12 hour numerals and an outer five-minute scale. Draw a short white hour hand and longer mint minute hand. Shade clockwise from the minute hand to the deadline. Keep the scale fixed at 60 minutes, saturating at a full circle for longer durations.
+- On the right show 12-hour digital time, current activity, large whole minutes remaining and the next activity. Use realistic monochrome illustrations, including cereal for breakfast, with a neutral fallback. No second hand. Update at minute boundaries and on state changes. A positive fraction of a minute rounds up. Finish at the actual deadline.
+- Preserve B4 as the baseline. At 7:10 for a 7:25 deadline the sector spans 90 degrees. At 7:55 for 8:05 it spans 60 degrees across twelve.
+- Target automatic startup, restricted navigation, PIN-protected exit, brightness caps, subtle position changes and battery protection where supported. Validate kiosk provisioning and reboot behaviour on the actual Samsung device.
+
+## Parent controls
+
+Both parents have equal access. The mobile web interface supports a weekly planner, exceptions, templates, quick actions, live state and device health. Expose the same scheduling operations through MCP. Keep device health and conflict prompts off the children's display.
+
+On the tablet, long-press for three seconds and enter a PIN. Offer recent activities, configurable defaults, 5/10/15/20/30/45/60 minutes or a custom duration or deadline. Support start, pause, extend, skip, finish early, cancel and today's adjustments. Keep permanent edits on the NAS. A simple departure requires only a time. Optionally work backwards through a preparation template.
+
+## Schedule and conflict rules
+
+Resolve only overlapping intervals in this order, highest first.
+
+1. Explicit temporary intervention
+2. Specific date
+3. Custom week
+4. School holiday
+5. Public holiday
+6. Weekend
+7. Standard weekday
+
+Preserve the underlying template and resume at the current time after an exception expires. Import Hong Kong public holidays from 1823. Support AIS breaks and selected Google Calendar events. Validate the school calendar source before automatic import. Keep parent exceptions separate from imported records.
+
+Use fixed deadlines, fixed durations, flexible durations and untimed steps. Support reusable sequences and automatic or parent-controlled progression. Preserve essential minima. If a requested extension cannot fit, offer the feasible maximum without applying it. On early finish offer immediate advance or wait. At expiry chime once if enabled, then advance when due or briefly show completion for 15 seconds. Advance warnings default off.
+
+**Never silently replace a running activity.** Tell the parent the activity, initiator, start, deadline and time left. Offer keep, replace or queue. Recheck the revision before committing the choice. A prearranged automatic transition is already authorised. Offline, flag that remote state is unknown. Allow a local timer and reconcile divergent activities explicitly on reconnect. Do not replay expired timers.
+
+## Two repositories
+
+| Owner | Responsibilities |
+| --- | --- |
+| mattyv/nas-search-mcp | Canonical Dafny source, Go integration, authoritative schedule, SQLite event journal and undo, imports, parent web interface, MCP tools, authenticated snapshot and update API |
+| TabletApp | Kotlin and Compose Canvas, generated Java rules with Dafny runtime, Room cache, offline commands, device lifecycle, quick actions and display |
+
+Use one versioned Dafny source. Generate Go for the NAS and a pinned Java library for the tablet. Include only the rules the tablet executes locally. Keep recurrence and calendar resolution on the NAS. Proposed transport is HTTPS for snapshots and commands plus WebSocket notifications on LAN or Tailscale. Scope each device credential to routine operations. No paid service dependency.
+
+Cache seven days of resolved schedules. Persist deadlines and paused state across restarts. Use distinct command IDs, actor and device IDs, expected revision and applied revision. Resynchronise on gaps. Record parental and AI changes for audit and undo without monitoring children's performance. Support multiple displays, initially testing one physical tablet.
+
+## Implementation order and acceptance tests
+
+1. **Prove the Android integration first.** Verify a small Dafny timer and conflict rule, generate Java and Go, package the Java runtime, call it from Kotlin and run on the Tab S6. Compare identical test vectors across both targets. Test a minified release build as well as debug. This is unverified. If blocked, revisit the integration before duplicating logic.
+2. **Verify the scheduling rules.** Prove termination, deterministic resolution, positive timed durations, non-overlap, deadline and minimum preservation, nonnegative remaining time, override isolation and idempotent transitions. Reject invalid inputs. A ten-minute extension with only five available must leave state unchanged and offer five.
+3. **Build the local display and parent timer.** Check B4 at distance, two-minute brushing, crossing noon and midnight, quiet hours, clock changes and reboot during countdown.
+4. **Connect the NAS.** Add persistence, MCP, parent web controls, calendar feeds and live sync. Test concurrent parent commands, duplicate delivery, stale confirmation, disconnect and reconnect, and two displays. A parent must see a conflict before replacing a departure with playtime.
+5. **Pilot one school week.** Verify holiday precedence, charging and screen behaviour on hardware. Test imported exceptions against parent overrides.
+
+Proofs cover specified pure functions. Test storage transactions, time-zone conversion, device clocks, generated runtime compatibility, authentication, networking and rendering independently.
+
+## Test strategy for both repositories
+
+Start every behaviour change with a failing test or a failing Dafny obligation for a pure property. Confirm the intended failure, implement the smallest fix, refactor and rerun. Record the red and green results. A missing toolchain is a blocker. A proof can fully cover a specified invariant. Keep examples for requirements that the specification itself could misinterpret.
+
+| Behaviour | Proof or first failing example | Integration evidence |
+| --- | --- | --- |
+| Countdown | Prove nonnegative remaining time and expiry at the deadline. | Run the generated Go and Java rules with identical inputs. Advance a fake clock through the last second and verify the displayed minute, expiry and single chime. |
+| Active departure | A conflicting request without explicit replacement must leave the departure intact. | Stub a stale revision and check the parent sees the conflict. Repeat with two real clients and verify persistence. |
+| Offline operation | Replay of the same command ID must have no second effect. | Disconnect a fake peer, queue a local timer, reconnect twice and check the journal. Repeat across a real restart and network loss. |
+| School exceptions | Prove a parent exception wins over an imported holiday within its interval. | Stub a calendar refresh, then exercise the real parser and database with a fixture. Track live feed validation separately. |
+
+Use deterministic substitutes only at unavailable boundaries. Keep the code being tested real. Check substitutes against the same contracts as their providers. Track verified properties, tests using doubles, live integrations and physical device results separately, with a reason and a rerun step for each blocked check.

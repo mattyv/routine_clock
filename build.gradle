@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application' version '9.1.0'
+}
+
+android {
+    namespace = 'clock.probe'
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 28
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1'
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            signingConfig = signingConfigs.debug // Local device probe only
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    sourceSets {
+        main.assets.srcDir 'build/fixtures'
+        test.resources.srcDir 'build/fixtures'
+    }
+}
+
+dependencies {
+    implementation files('build/rules/clock.jar', 'build/rules/DafnyRuntime.jar')
+    testImplementation 'junit:junit:4.13.2'
+}
+
+def packageClock = tasks.register('packageClock', Exec) {
+    commandLine './package-rules.sh'
+    environment 'JAVA_HOME', System.getProperty('java.home')
+}
+
+tasks.named('preBuild') {
+    dependsOn packageClock
+}
