@@ -42,11 +42,22 @@ run_variant() {
     tablet shell uiautomator dump /data/local/tmp/clock.xml
     tablet exec-out cat /data/local/tmp/clock.xml > "build/$variant.xml"
     tablet exec-out screencap -p > "build/$variant.png"
-    grep -Fq 'text="30 checks passed"' "build/$variant.xml"
-    echo "$variant: 30 checks passed"
+    grep -Fq 'text="44 checks passed"' "build/$variant.xml"
+    echo "$variant: 44 checks passed"
+}
+
+show_reference() {
+    tablet install -r build/outputs/apk/debug/RoutineClock-debug.apk
+    tablet shell am start -W -S -n clock.probe/.ReferenceActivity
+    tablet shell uiautomator dump /data/local/tmp/reference.xml
+    tablet exec-out cat /data/local/tmp/reference.xml > build/reference.xml
+    grep -Fq 'content-desc="7:10, Get dressed, 15, minutes left, Next Breakfast"' build/reference.xml
+    tablet exec-out screencap -p > build/reference.png
+    echo "B4 preview ready"
 }
 
 ./check.sh
 start_tablet
 run_variant debug
 run_variant release
+show_reference

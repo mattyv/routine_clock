@@ -1,10 +1,14 @@
 # Routine Clock for Android
 
-This milestone checks the shared timer and manual replacement rules. The app shows a report using fixed inputs. It does not run a live countdown, contact a server or change a schedule.
+The launcher opens a local tablet clock. Tap the idle black screen to see the time for 15 seconds. Hold for three seconds to set a parent PIN on first use or unlock the controls thereafter. Set the PIN before giving the tablet to a child. Sound defaults to off.
+
+Use a preset, custom duration, fixed end time or untimed activity. Starting another activity requires a choice to keep, replace or queue. Durations support pause and extension. A fixed end time stays fixed. Parent settings include brightness, quiet hours, PIN changes and exit. Data stays on this tablet. The NAS supplies build-time rules only.
 
 ## Preview on this Mac
 
-Run `./preview.sh` from this directory. It builds both variants, starts the local RoutineClockTablet emulator on port 5580 and checks debug followed by the R8-minified build. It leaves the latter visible. Screenshots go to `build/debug.png` and `build/release.png`. The script targets only that emulator. Both packages use the local debug key for testing.
+Run `./preview.sh` from this directory. It builds and tests debug and R8-minified release on RoutineClockTablet at port 5580. It then reinstalls debug and leaves a static B4 reference at 7:10 with dressing followed by cereal. Screenshots go to `build/debug.png`, `build/release.png` and `build/reference.png`. Both variants use the local debug key for testing.
+
+For the interactive version, launch Routine Clock from the emulator or run `adb -s emulator-5580 shell am start -S -W -n clock.probe/.ClockActivity`.
 
 Run `./check.sh clean` to rebuild without launching Android. For Android Studio, open this directory and select RoutineClockTablet. Gradle verifies the pinned inputs and generates the Java library before compilation.
 
@@ -44,7 +48,7 @@ The original macOS runtime pin correctly rejected the Linux JAR. The Linux diges
 
 ## Milestone two evidence
 
-The current probe runs 30 shared examples, including 21 start and extension commands. Each command compares the complete timer, revision, applied IDs, status and offer with the expected result, then repeats the command to check that the state stays the same.
+The milestone two probe ran 30 shared examples, including 21 start and extension commands. Each command compares the complete timer, revision, applied IDs, status and offer with the expected result, then repeats the command to check that the state stays the same.
 
 | Requirement | Evidence |
 | --- | --- |
@@ -56,3 +60,21 @@ The current probe runs 30 shared examples, including 21 start and extension comm
 The first expanded Android test expected 28 and saw 9. After adding the adapter and two history cases, `./check.sh clean` passed with 30. The earlier preview check could accept stale output with 28 successes. `./preview.sh` now requires the exact current total. Debug and minified release both reported 30 on the Android 15 emulator and the Android 12 Galaxy Tab S6. UI Automator confirmed identical probe text across both physical builds, including the five-minute offer.
 
 These checks inject timestamps, a fixed cutoff and the budgets of the following timed steps. The caller supplies the fixed duration or essential minimum for each step. Calendar expansion, persistence across restarts, authentication, real concurrent commands and the live clock screen are outside these checks.
+
+## Milestone three evidence
+
+The workflow pins the NAS revision in `.github/workflows/clock.yml`. Publish that revision on the NAS branch before pushing this Android update.
+
+| Check | Initial failure | Passing evidence |
+| --- | --- | --- |
+| NAS `.tools/dafny/dafny verify core/RoutineClock.dfy` | Five unsatisfied postconditions | 14 verified. The full core build verified 193 and passed executable examples. |
+| `./gradlew testDebugUnitTest` | Five dial examples, three PIN examples and seven initial timer examples failed against placeholders. Four snapshot and lifecycle examples also failed before wiring the adapters. | Geometry, rounding, PIN throttling, storage and generated Java lifecycle examples pass. |
+| `./gradlew testDebugUnitTest --tests '*LocalTimerTest'` | Four queue, rewind and reboot cases failed. Three more exposed movable departures, loss of elapsed timing after reboot and missed queue chimes. Two clock jumps lost time across reboot or backdated the following activity. | All 16 pass with injected clocks, including brushing through noon, midnight, quiet hours and deadline protection. |
+| `./check.sh clean lintDebug` | Lint report generation crashed on a resource shrinking warning. | Enabled release resource shrinking. Both APKs build. Lint has 17 warnings and no errors. Two AndroidX lifecycle lint checks were unavailable because the dependency uses obsolete lint APIs. |
+| `./preview.sh` | The prior preview ended on diagnostics without the B4 reference. | Android 15 debug and minified release each report 44 shared checks. The final assertion reads the 7:10 reference and its next activity through UI Automator. |
+
+On a separate Android 15 emulator, a temporary PIN protected the parent panel. A wrong PIN was rejected. Started two-minute brushing, then tested breakfast, queued brushing, pause, cold restart and resume. A full virtual reboot and manual relaunch restored the countdown and queue. After PIN entry some screenshots were black despite the expected UI Automator state. Returning to the app restored capture. Check this visually on hardware.
+
+The local snapshot records timers and settings in private storage. Elapsed time drives durations during a boot. Recovery uses the saved wall deadline until the next elapsed anchor. Transitions run in the foreground and catch up on return. There is no background alarm or automatic boot launch. The PIN protects in-app controls, while Android system navigation remains available.
+
+Pending hardware checks include across-room legibility, audible chime, idle brightness, kiosk provisioning, startup after reboot and Samsung charging protection. NAS sync and the web planner are later milestones.

@@ -1,0 +1,227 @@
+package clock.probe
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
+import androidx.compose.foundation.Canvas as ComposeCanvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import java.time.LocalTime
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+@Composable
+fun ClockFace(
+    time: LocalTime,
+    activity: String,
+    next: String,
+    remaining: Long?,
+    paused: Boolean,
+    completed: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val shirt = ImageBitmap.imageResource(R.drawable.shirt).asAndroidBitmap()
+    val cereal = ImageBitmap.imageResource(R.drawable.cereal).asAndroidBitmap()
+    val face = remember(shirt, cereal) { Face(shirt, cereal) }
+    val dial = Dial(time, remaining)
+    val status = when {
+        completed -> "Done"
+        paused -> "Paused"
+        remaining == null -> ""
+        dial.minutes == 1L -> "minute left"
+        else -> "minutes left"
+    }
+    val number = if (remaining != null && !completed) dial.minutes.toString() else ""
+    val description = listOf(dial.timeLabel, activity, number, status, next.takeIf { it.isNotBlank() }?.let { "Next $it" })
+        .filterNot { it.isNullOrBlank() }.joinToString(", ")
+    ComposeCanvas(modifier.fillMaxSize().semantics { contentDescription = description }) {
+        drawIntoCanvas { canvas ->
+            face.draw(canvas.nativeCanvas, size.width, size.height, time, dial, activity, next, number, status)
+        }
+    }
+}
+
+// Coordinates follow the original B4 drawing at 1280 × 800 logical units.
+private const val WIDTH = 1280f
+private const val HEIGHT = 800f
+private const val CX = 380f
+private const val CY = 400f
+private const val RADIUS = 302f
+private const val PANEL = 1009f
+private val background = 0xff090909.toInt()
+private val white = 0xffededed.toInt()
+private val grey = 0xffa8a8a8.toInt()
+private val mint = 0xff78d4bf.toInt()
+private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+
+private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+
+    fun draw(
+        canvas: Canvas, width: Float, height: Float, time: LocalTime,
+        dial: Dial, activity: String, next: String, number: String, status: String
+    ) = with(canvas) {
+        save()
+        drawColor(background)
+        val scale = min(width / WIDTH, height / HEIGHT)
+        translate((width - WIDTH * scale) / 2, (height - HEIGHT * scale) / 2)
+        scale(scale, scale)
+        // Shift the fixed numerals by a few pixels without animating the face.
+        translate((time.minute % 3 - 1) * 1.5f, (time.minute / 3 % 3 - 1) * 1.5f)
+        countdown(dial)
+        numerals(dial)
+        hands(dial)
+        line(763f, 91f, 763f, 709f, 0xff2b2b2b.toInt(), 1f)
+        if (activity.isBlank() && status.isBlank()) {
+            label(dial.timeLabel, PANEL, CY, 126f, white, 448f)
+        } else {
+            label(dial.timeLabel, PANEL, 118f, 78f, white)
+            currentActivity(activity, number, status)
+        }
+        if (next.isNotBlank()) nextActivity(next)
+        restore()
+    }
+
+    private fun Canvas.countdown(dial: Dial) {
+        if (dial.sweep <= 0f) return
+        ink.color = 0x5278d4bf
+        drawArc(CX - RADIUS, CY - RADIUS, CX + RADIUS, CY + RADIUS,
+            dial.minuteAngle - 90f, dial.sweep, true, ink)
+        if (dial.sweep < 360f) {
+            radial(dial.deadlineAngle, 0f, 199f, mint, 2f)
+            radial(dial.deadlineAngle, 272f, RADIUS, mint, 2f)
+        }
+    }
+
+    private fun Canvas.numerals(dial: Dial) {
+        for (minute in 0 until 60) {
+            val angle = minute * 6f
+            if (minute % 5 == 0) {
+                radial(angle, 281f, RADIUS, white, 4f)
+                val marker = if (minute == 0) 60 else minute
+                val deadline = dial.sweep > 0f && dial.sweep < 360f && abs(angle - dial.deadlineAngle) < 0.001f
+                radialLabel((marker / 5).toString(), angle, 237f, 55f, white)
+                radialLabel(marker.toString(), angle, 338f, 28f, if (deadline) mint else grey)
+            } else {
+                radial(angle, 293f, RADIUS, grey, 2f)
+            }
+        }
+    }
+
+    private fun Canvas.hands(dial: Dial) {
+        radial(dial.hourAngle, 0f, 157f, white, 16f)
+        radial(dial.minuteAngle, 0f, 200f, mint, 10f)
+        radial(dial.minuteAngle, 273f, 299f, mint, 6f)
+        drawCircle(CX, CY, 13f, ink)
+    }
+
+    private fun Canvas.currentActivity(activity: String, number: String, status: String) {
+        val row = if (number.isBlank() && status.isBlank()) CY else 252f
+        if (activity.isNotBlank()) {
+            illustration(activity, 856f, row, 160f, 150f)
+            label(activity, 1071f, row, 45f, white, 268f)
+        }
+        if (number.isNotEmpty()) {
+            label(number, PANEL, 412f, 166f, mint, 420f)
+            label(status, PANEL, 520f, 36f, white, regular = true)
+        } else if (status.isNotBlank()) {
+            label(status, PANEL, 440f, 80f, mint)
+        }
+    }
+
+    private fun Canvas.nextActivity(next: String) {
+        line(811f, 595f, 1207f, 595f, 0xff3b3b3b.toInt(), 1f)
+        label("Next", 841f, 673f, 30f, grey)
+        illustration(next, 951f, 671f, 145f, 143f)
+        label(next, 1123f, 673f, 38f, white, 186f)
+    }
+
+    private fun Canvas.illustration(name: String, x: Float, y: Float, width: Float, height: Float) {
+        when (name.trim().lowercase()) {
+            "get dressed", "dress", "dressing" -> picture(shirt, shirt.width / 2, x, y, width, height)
+            "breakfast", "cereal" -> picture(cereal, cereal.width, x, y, width, height)
+            "brush teeth", "brushing", "teeth", "brush", "toothbrushing" -> toothbrush(x, y)
+            else -> {
+                ink.color = grey
+                drawCircle(x, y, 40f, ink)
+                ink.color = background
+                drawCircle(x, y, 34f, ink)
+            }
+        }
+    }
+
+    // Canvas primitives own bitmap bounds, lettering, angles and pen state.
+    private fun Canvas.picture(bitmap: Bitmap, sourceWidth: Int, x: Float, y: Float, width: Float, height: Float) {
+        val scale = min(width / sourceWidth, height / bitmap.height)
+        val halfWidth = scale * sourceWidth / 2
+        val halfHeight = scale * bitmap.height / 2
+        val source = Rect(0, 0, sourceWidth, bitmap.height)
+        val destination = RectF(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
+        ink.color = white
+        drawBitmap(bitmap, source, destination, ink)
+    }
+
+    private fun Canvas.toothbrush(x: Float, y: Float) {
+        save()
+        translate(x, y)
+        rotate(45f)
+        line(0f, 67f, 0f, 6f, white, 19f)
+        line(0f, 61f, 0f, 26f, grey, 8f)
+        line(0f, 10f, 0f, -63f, white, 10f)
+        line(0f, -34f, 0f, -64f, white, 14f)
+        for (bristle in -64..-34 step 5) {
+            line(-6f, bristle.toFloat(), -24f, bristle.toFloat(), grey, 4f)
+        }
+        restore()
+    }
+
+    private fun Canvas.radial(angle: Float, from: Float, to: Float, color: Int, width: Float) {
+        save()
+        rotate(angle, CX, CY)
+        line(CX, CY - from, CX, CY - to, color, width)
+        restore()
+    }
+
+    private fun Canvas.radialLabel(value: String, angle: Float, radius: Float, size: Float, color: Int) {
+        val radians = Math.toRadians(angle.toDouble())
+        label(value, CX + radius * sin(radians).toFloat(), CY - radius * cos(radians).toFloat(), size, color)
+    }
+
+    private fun Canvas.label(
+        value: String, x: Float, y: Float, size: Float, color: Int,
+        maxWidth: Float = WIDTH, regular: Boolean = false
+    ) {
+        text.typeface = if (regular) Typeface.DEFAULT else medium
+        text.textSize = size
+        text.color = color
+        val width = text.measureText(value)
+        if (width > maxWidth) text.textSize = (size * maxWidth / width).coerceAtLeast(24f)
+        val fitted = TextUtils.ellipsize(value, text, maxWidth, TextUtils.TruncateAt.END)
+        drawText(fitted.toString(), x, y + text.textSize * 0.375f, text)
+    }
+
+    private fun Canvas.line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, width: Float) {
+        ink.color = color
+        ink.strokeWidth = width
+        drawLine(x1, y1, x2, y2, ink)
+    }
+}
