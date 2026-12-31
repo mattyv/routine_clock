@@ -13,6 +13,7 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
     private val api: ParentApi = ParentApi(port),
     cacheId: String = port.toString(),
     val adminOrigin: String? = null,
+    private val wallTime: () -> Long = System::currentTimeMillis,
     private val elapsedTime: () -> Long = SystemClock::elapsedRealtime
 ) {
     private val cache = WeekDisk(File(directory, "week-$cacheId.json"), boot)
@@ -42,7 +43,7 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
 
     fun now(): Long = anchor?.let { (wall, elapsed) ->
         wall + (elapsedTime() - elapsed)
-    } ?: System.currentTimeMillis()
+    } ?: wallTime()
 
     fun newEdit(name: String, deadline: Long, choice: String, seen: Review?) {
         if (busy || storageFailed) return
@@ -51,7 +52,7 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
             return
         }
         val edit = Edit(seen?.instance.orEmpty(), UUID.randomUUID().toString(),
-            seen?.revision ?: -1, choice, name, deadline, !online)
+            seen?.revision ?: -1, choice, name, deadline, !online, started = now())
         change { stage(edit) }
         notice = if (online) "Saving…" else "Local timer saved. Remote state unknown."
     }
@@ -116,9 +117,10 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
 
     fun childClock(): Mirror? {
         val time = now()
-        if (pending == null) return mirror
+        val edit = pending ?: return mirror
         val local = box?.localAt(time) ?: return mirror
-        return Mirror(DisplaySnapshot(-1, time, local, null), elapsedTime())
+        val slot = if (edit.started in 1 until local.endsMs) Slot(local.name, edit.started, local.endsMs) else null
+        return Mirror(DisplaySnapshot(-1, time, local, null), elapsedTime(), pendingSlot = slot)
     }
 
     private suspend fun send() {

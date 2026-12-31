@@ -7,8 +7,8 @@ The boys should be able to glance at the clock, identify the current activity an
 ## Display contract
 
 - Use full-screen landscape. Stay black until a tap or an active countdown. A tap reveals the clock for 15 seconds. Untimed activities remain available on tap. During configurable quiet hours suppress prompts and sound and dim the clock.
-- Use a conventional face on the left with 12 hour numerals and an outer five-minute scale. Draw a short white hour hand and longer mint minute hand. Shade clockwise from the minute hand to the deadline. Keep the scale fixed at 60 minutes, saturating at a full circle for longer durations.
-- On the right show 12-hour digital time, current activity, large whole minutes remaining and the next activity. Use realistic monochrome illustrations, including cereal for breakfast, with a neutral fallback. No second hand. Update at minute boundaries and on state changes. A positive fraction of a minute rounds up. Finish at the actual deadline.
+- Use a conventional face on the left with 12 hour numerals and an outer five-minute scale. Draw a short white hour hand and longer mint minute hand. Shade each timed step from its original start to its end. Keep the slices fixed as the hands move through them. Show consecutive steps together with different colours and activity icons. Keep the scale fixed at 60 minutes, saturating at a full circle for longer durations.
+- On the right show 12-hour digital time, current activity, large whole minutes remaining and the next activity. Use monochrome illustrations, including cereal for breakfast, with a neutral fallback. No second hand. Update at minute boundaries and on state changes. A positive fraction of a minute rounds up. Finish at the actual deadline.
 - Preserve B4 as the baseline. At 7:10 for a 7:25 deadline the sector spans 90 degrees. At 7:55 for 8:05 it spans 60 degrees across twelve.
 - Target automatic startup, restricted navigation, PIN-protected exit, brightness caps, subtle position changes and battery protection where supported. Validate kiosk provisioning and reboot behaviour on the actual Samsung device.
 

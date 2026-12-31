@@ -4,7 +4,9 @@ internal data class DisplayStep(val name: String, val endsMs: Long)
 internal data class DisplaySnapshot(val revision: Long, val nowMs: Long, val current: DisplayStep?, val next: String?)
 private const val WARNING_WINDOW = 10 * MINUTE
 
-internal data class Mirror(val snapshot: DisplaySnapshot, val received: Long, val week: Week? = null) {
+internal data class Mirror(
+    val snapshot: DisplaySnapshot, val received: Long, val week: Week? = null, val pendingSlot: Slot? = null
+) {
     fun frameAt(elapsed: Long) = week?.frame(snapshot, serverTimeAt(elapsed)) ?: snapshot
 
     fun wakeIn(elapsed: Long): Long? {
@@ -27,10 +29,12 @@ internal data class Mirror(val snapshot: DisplaySnapshot, val received: Long, va
         val remaining = remainingAt(elapsed)
         if (remaining != null) {
             val frame = frameAt(elapsed)
-            return FaceCountdown(requireNotNull(frame.current).name, frame.next.orEmpty(), remaining, false)
+            return FaceCountdown(requireNotNull(frame.current).name, frame.next.orEmpty(), remaining, false,
+                week?.faceSlots(frame.nowMs) ?: listOfNotNull(pendingSlot))
         }
         val warning = upcomingAt(elapsed, silent) ?: return null
-        return FaceCountdown(warning.name, "", warning.endsMs - serverTimeAt(elapsed), true)
+        return FaceCountdown(warning.name, "", warning.endsMs - serverTimeAt(elapsed), true,
+            week?.faceSlots(warning.endsMs).orEmpty())
     }
 
     fun acceptWeek(update: Mirror): Mirror {
@@ -41,7 +45,8 @@ internal data class Mirror(val snapshot: DisplaySnapshot, val received: Long, va
         if (incoming == week && update.snapshot.revision == snapshot.revision &&
             update.snapshot.nowMs <= estimated) return this
         val lag = (estimated - update.snapshot.nowMs).coerceAtLeast(0)
-        return update.copy(received = (update.received - lag).coerceAtLeast(0))
+        return update.copy(received = (update.received - lag).coerceAtLeast(0),
+            week = incoming.withPastSteps(week, update.snapshot.nowMs))
     }
 
     // Each reply is complete. Even a gap needs no local reconstruction.
@@ -63,4 +68,4 @@ internal data class Mirror(val snapshot: DisplaySnapshot, val received: Long, va
 
     private fun serverTimeAt(elapsed: Long) = snapshot.nowMs + (elapsed - received).coerceAtLeast(0)
 }
-internal data class FaceCountdown(val name: String, val next: String, val left: Long, val upcoming: Boolean)
+internal data class FaceCountdown(val name: String, val next: String, val left: Long, val upcoming: Boolean, val slices: List<Slot> = emptyList())

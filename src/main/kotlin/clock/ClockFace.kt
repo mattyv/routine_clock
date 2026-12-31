@@ -7,6 +7,7 @@ import androidx.core.graphics.ColorUtils
 import kotlinx.coroutines.delay
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.core.graphics.withSave
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -32,7 +33,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 @Composable
-fun ClockFace(
+internal fun ClockFace(
     time: LocalTime,
     activity: String,
     next: String,
@@ -41,13 +42,14 @@ fun ClockFace(
     completed: Boolean,
     modifier: Modifier = Modifier,
     upcoming: Boolean = false,
-    ringUntil: Long = 0L
+    ringUntil: Long = 0L,
+    slots: List<Slot> = emptyList()
 ) {
     val shirt = ImageBitmap.imageResource(R.drawable.shirt).asAndroidBitmap()
     val cereal = ImageBitmap.imageResource(R.drawable.cereal).asAndroidBitmap()
     val face = remember(shirt, cereal) { Face(shirt, cereal) }
     val tint = finishBackground(ringUntil)
-    val dial = Dial(time, remaining)
+    val dial = Dial(time, remaining, slots)
     val status = when {
         completed -> "All done"
         paused -> "Paused"
@@ -95,9 +97,10 @@ private fun finishBackground(until: Long) = produceState(idleBackground, until) 
 private val white = 0xffededed.toInt()
 private val grey = 0xffa8a8a8.toInt()
 private val mint = 0xff78d4bf.toInt()
+private val sliceColors = intArrayOf(mint, 0xffffbf73.toInt(), 0xffbdabff.toInt(), 0xff79baff.toInt(), 0xffff92a6.toInt())
 private val medium by lazy { Typeface.create("sans-serif-medium", Typeface.NORMAL) }
 
-private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
+internal class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
     var background = idleBackground
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
@@ -140,12 +143,41 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
 
     private fun Canvas.countdown(dial: Dial) {
         if (dial.sweep <= 0f) return
-        ink.color = 0x5278d4bf
-        drawArc(CX - RADIUS, CY - RADIUS, CX + RADIUS, CY + RADIUS,
-            dial.minuteAngle - 90f, dial.sweep, true, ink)
-        if (dial.sweep < 360f) {
-            radial(dial.deadlineAngle, 0f, 199f, mint, 2f)
-            radial(dial.deadlineAngle, 272f, RADIUS, mint, 2f)
+        if (dial.sectors.isEmpty()) {
+            sector(Sector("", dial.startAngle, dial.sweep), mint)
+            return
+        }
+        dial.sectors.forEachIndexed { index, step ->
+            sector(step, sliceColors[index % sliceColors.size])
+        }
+        if (dial.sectors.size > 1) dial.sectors.forEach { stepIcon(it) }
+    }
+
+    private fun Canvas.sector(step: Sector, color: Int) {
+        val start = step.angle - 90f
+        ink.color = ColorUtils.setAlphaComponent(color, 82)
+        drawArc(CX - RADIUS, CY - RADIUS, CX + RADIUS, CY + RADIUS, start, step.degrees, true, ink)
+        ink.style = Paint.Style.STROKE
+        ink.strokeWidth = 6f
+        ink.strokeCap = Paint.Cap.BUTT
+        ink.color = color
+        drawArc(CX - 266f, CY - 266f, CX + 266f, CY + 266f, start, step.degrees, false, ink)
+        ink.strokeCap = Paint.Cap.ROUND
+        ink.style = Paint.Style.FILL
+        if (step.degrees < 360f) {
+            radial(step.angle, 0f, 199f, background, 2f)
+            radial(step.angle + step.degrees, 0f, 199f, background, 2f)
+        }
+    }
+
+    private fun Canvas.stepIcon(step: Sector) {
+        val angle = Math.toRadians((step.angle + step.degrees / 2).toDouble())
+        val size = (step.degrees * 3f).coerceIn(18f, 68f)
+        val radius = 199f - size / 2
+        withSave {
+            translate(CX + radius * sin(angle).toFloat(), CY - radius * cos(angle).toFloat())
+            scale(size / 150f, size / 150f)
+            illustration(step.name, 0f, 0f, 150f, 150f)
         }
     }
 
@@ -202,18 +234,19 @@ private class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         label(next, 1123f, 673f, 38f, white, 186f)
     }
 
-    private fun Canvas.illustration(name: String, x: Float, y: Float, width: Float, height: Float) {
-        if (isTelevision(name)) return television(x, y)
-        when (name.trim().lowercase()) {
-            "get dressed", "dress", "dressing" -> picture(shirt, shirt.width / 2, x, y, width, height)
-            "breakfast", "cereal" -> picture(cereal, cereal.width, x, y, width, height)
-            "brush teeth", "brushing", "teeth", "brush", "toothbrushing" -> toothbrush(x, y)
-            else -> {
+    fun Canvas.illustration(name: String, x: Float, y: Float, width: Float, height: Float) {
+        when (val icon = activityIcon(name)) {
+            ActivityIcon.Television -> television(x, y)
+            ActivityIcon.Dress -> picture(shirt, shirt.width / 2, x, y, width, height)
+            ActivityIcon.Cereal -> picture(cereal, cereal.width, x, y, width, height)
+            ActivityIcon.Teeth -> toothbrush(x, y)
+            ActivityIcon.Other -> {
                 ink.color = grey
                 drawCircle(x, y, 40f, ink)
                 ink.color = background
                 drawCircle(x, y, 34f, ink)
             }
+            else -> drawActivitySymbol(icon, x, y, min(width, height), white)
         }
     }
 

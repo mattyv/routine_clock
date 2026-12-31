@@ -212,3 +212,18 @@ The finish background gently pulses from near-black to dark teal and back every 
 
 - `./gradlew testDebugUnitTest --tests '*FinishTest' --tests '*LocalTimerTest'` initially failed three examples for local, scheduled and NAS starts. Two additional tests caught a missed replacement and a late forecast that shortened the apparent age of a step.
 - `./check.sh lintDebug` passed all 90 unit tests, shared Go checks, lint and both Android builds after the changes. The tests use controlled time and generated rules. They check the decision to play sound. Verify speaker output on each tablet after installation with sound enabled and quiet hours off.
+
+### Activity icon preview
+
+Use **Shower** or **Shower time** for the shower head and **Leave home** or **Shoes on** for the trainer. The same label selects the picture in the warning, countdown, next step and finish screen. Unrecognised names retain the neutral ring.
+
+`./gradlew testDebugUnitTest --tests '*ActivityIconTest'` first reported Other for Leave home and later Bath for Shower. All three tests passed after adding the mappings. On a debug emulator, `adb shell am start -n clock.probe/.ReferenceActivity --ez icons true` shows the icon sheet. The emulator preview confirmed the shower head and the trainer.
+
+### Fixed routine slices
+
+The hands move across fixed slices. Each colour and picture represents one step. The number on the right counts down the active step. During the advance warning the number counts down to the first step. The display groups adjacent times because the tablet feed omits template IDs. A gap starts another group. Sequences longer than an hour split at step boundaries to avoid overlap. A single step longer than an hour fills the dial.
+
+The tablet retains completed steps it saw earlier in the same plan. A newly linked tablet joining mid-routine can only show the steps it receives. For a debug preview run `adb shell am start -S -n clock.probe/.ReferenceActivity --ei morning 43` and repeat with 52.
+
+- `./gradlew testDebugUnitTest --tests '*RoutineDialTest'` initially showed missing slices on the warning, after refresh and on a local timer. The breakfast start rotated from 228 to 288 degrees. An additional offline example lost its slice after reopening.
+- `./gradlew testDebugUnitTest lintDebug assembleDebug` passed 100 tests including seven routine dial tests. A temporary emulator showed the same three slices at 7:37, 7:43 and 7:52. No scheduling rule changed.

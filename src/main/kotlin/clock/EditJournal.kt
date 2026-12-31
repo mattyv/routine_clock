@@ -18,7 +18,8 @@ internal class EditJournal(private val file: File) : Journal {
             if (data.getInt("version") != 1) throw IOException("Unsupported pending timer format")
             return Edit(data.getString("instance"), data.getString("id"), data.getLong("revision"),
                 data.getString("choice"), data.getString("name"), data.getLong("deadline"),
-                data.getBoolean("local"), data.getBoolean("attempted"), data.getString("blocked"))
+                data.getBoolean("local"), data.getBoolean("attempted"), data.getString("blocked"),
+                data.optLong("started", 0L))
         } catch (failure: JSONException) {
             throw IOException("Unreadable pending timer", failure)
         }
@@ -32,7 +33,7 @@ internal class EditJournal(private val file: File) : Journal {
         val data = JSONObject().put("version", 1).put("instance", edit.instance)
             .put("id", edit.id).put("revision", edit.expected).put("choice", edit.choice)
             .put("name", edit.name).put("deadline", edit.deadline).put("local", edit.local)
-            .put("attempted", edit.attempted).put("blocked", edit.blocked)
+            .put("attempted", edit.attempted).put("blocked", edit.blocked).put("started", edit.started)
         val temporary = File(file.parentFile, file.name + ".new")
         FileOutputStream(temporary).use { stream ->
             stream.write(data.toString().toByteArray())

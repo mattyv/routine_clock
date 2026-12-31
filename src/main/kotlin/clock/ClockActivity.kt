@@ -335,12 +335,12 @@ private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () 
             ClockFace(now.local.toLocalTime(), finished, "", null, paused = false, completed = true, ringUntil = ringUntil)
         } else if (remote != null) {
             ClockFace(now.local.toLocalTime(), remote.name, remote.next, remote.left,
-                paused = false, completed = false, upcoming = remote.upcoming, ringUntil = ringUntil)
+                paused = false, completed = false, upcoming = remote.upcoming, ringUntil = ringUntil, slots = remote.slices)
         } else if (visible(s, now, revealUntil)) {
             val current = s.current.takeUnless { s.waiting }
             ClockFace(now.local.toLocalTime(), current?.plan?.name.orEmpty(), s.queue.firstOrNull()?.name.orEmpty(),
                 if (current == null) null else remaining(s, now), current?.paused != null,
-                completed = false, ringUntil = ringUntil)
+                completed = false, ringUntil = ringUntil, slots = s.faceSlots())
         }
     }
 }

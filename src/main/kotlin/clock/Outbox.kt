@@ -7,7 +7,7 @@ internal data class Review(
 internal data class Edit(
     val instance: String, val id: String, val expected: Long, val choice: String,
     val name: String, val deadline: Long, val local: Boolean, val attempted: Boolean = false,
-    val blocked: String = ""
+    val blocked: String = "", val started: Long = 0
 )
 internal enum class Delivery { Expired, Wait, Review, Send }
 internal data class Receipt(val status: String, val revision: Long)

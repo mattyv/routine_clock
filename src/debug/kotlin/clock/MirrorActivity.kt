@@ -118,7 +118,7 @@ private fun MirrorFace(mirror: Mirror?, unlock: () -> Unit) {
         val face = mirror?.countdownAt(tick)
         if (face != null || elapsed < revealUntil) {
             ClockFace(LocalTime.now(), face?.name.orEmpty(), face?.next.orEmpty(),
-                face?.left, paused = false, completed = false, upcoming = face?.upcoming == true)
+                face?.left, paused = false, completed = false, upcoming = face?.upcoming == true, slots = face?.slices.orEmpty())
         }
     }
 }
