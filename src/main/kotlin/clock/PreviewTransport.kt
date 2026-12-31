@@ -5,27 +5,23 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.Proxy
-import java.net.URL
 
 private const val MAX_BYTES = 4096
 
-// The debug preview only talks to the disposable server through adb reverse.
-// A failed request leaves the last countdown running on elapsed time.
-internal fun readPreview(port: Int) =
-    previewRequest(port, "display", "local-preview-only", decode = ::decodePreview)
+internal fun readPreview(port: Int) = ParentApi(port).display()
 
-internal fun readOffline(port: Int, elapsedTime: () -> Long) =
-    previewRequest(port, "offline", "local-preview-only", limit = WEEK_BYTES) {
-        decodeOffline(it, elapsedTime())
-    }
+internal fun readOffline(port: Int, elapsedTime: () -> Long) = ParentApi(port).readOffline(elapsedTime)
 
+// HTTP boundary shared by the loopback demo and authenticated HTTPS connections.
 internal fun <T> previewRequest(
-    port: Int, endpoint: String, token: String, request: JSONObject? = null,
+    open: (String) -> HttpURLConnection, endpoint: String, token: String, request: JSONObject? = null,
     limit: Int = MAX_BYTES, decode: (JSONObject) -> T
 ): T? {
-    val address = URL("http://127.0.0.1:$port/v1/$endpoint")
-    val connection = address.openConnection(Proxy.NO_PROXY) as HttpURLConnection
+    val connection = try {
+        open(endpoint)
+    } catch (_: IOException) {
+        return null
+    }
     return try {
         connection.instanceFollowRedirects = false
         connection.useCaches = false

@@ -34,10 +34,10 @@ class MirrorActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val lock = Runnable { unlocked = false }
 
-    override fun onStop() {
+    override fun onPause() {
         handler.removeCallbacks(lock)
         unlocked = false
-        super.onStop()
+        super.onPause()
     }
 
     override fun onUserInteraction() {

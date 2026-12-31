@@ -9,7 +9,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import org.json.JSONException
 import org.json.JSONObject
 
-// Only the debug preview uses this one-entry journal in noBackupFilesDir.
+// Each pairing keeps a separate one-entry journal in noBackupFilesDir.
 internal class EditJournal(private val file: File) : Journal {
     override fun load(): Edit? {
         if (!file.exists()) return null

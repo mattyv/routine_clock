@@ -48,12 +48,12 @@ private fun Change.reason() = when (message) {
 }
 
 @Composable
-fun ParentPanel(
+internal fun ParentPanel(
     preferences: Preferences, now: Moment, failed: Boolean,
     submit: (Plan, Long, Choice) -> Change,
     adjust: (Control, Long, Long) -> Change,
     configure: (Options, Map<String, Int>) -> Unit,
-    close: () -> Unit, changePin: () -> Unit, exit: () -> Unit
+    close: () -> Unit, changePin: () -> Unit, exit: () -> Unit, link: (TabletLink) -> Unit
 ) {
     val session = preferences.session
     var settings by remember { mutableStateOf(false) }
@@ -76,7 +76,7 @@ fun ParentPanel(
                     if (failed) "Cannot read or save the local timer. Check storage." else error,
                     color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 10.dp))
                 if (settings) {
-                    SettingsPanel(preferences.options, changePin, exit) {
+                    SettingsPanel(preferences.options, changePin, exit, canLink(session, true, failed), link) {
                         configure(it, preferences.defaults)
                         settings = false
                     }
@@ -239,7 +239,7 @@ private fun TimeButton(title: String, minute: Int, change: (Int) -> Unit) {
 }
 
 @Composable
-private fun SettingsPanel(initial: Options, changePin: () -> Unit, exit: () -> Unit, save: (Options) -> Unit) {
+private fun SettingsPanel(initial: Options, changePin: () -> Unit, exit: () -> Unit, enabled: Boolean, link: (TabletLink) -> Unit, save: (Options) -> Unit) {
     var options by remember { mutableStateOf(initial) }
     Column(Modifier.verticalScroll(rememberScrollState()).widthIn(max = 700.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -259,6 +259,7 @@ private fun SettingsPanel(initial: Options, changePin: () -> Unit, exit: () -> U
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button({ save(options) }) { Text("Save settings") }
             OutlinedButton(changePin) { Text("Change PIN") }
+            PairClock(enabled, link)
             TextButton(exit) { Text("Exit clock") }
         }
     }

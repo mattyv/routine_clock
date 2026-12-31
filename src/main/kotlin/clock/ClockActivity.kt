@@ -29,8 +29,18 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.time.ZoneId
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import android.widget.Toast
 
 class ClockActivity : ComponentActivity() {
+    private val links by lazy { LinkStore(this) }
+    private var linked by mutableStateOf<PreviewSession?>(null)
+    private var linkFailed = false
     private lateinit var store: ClockStore
     private val handler = Handler(Looper.getMainLooper())
     private var preferences by mutableStateOf(Preferences())
@@ -50,14 +60,81 @@ class ClockActivity : ComponentActivity() {
         immersive()
         store = ClockStore(this)
         preferences = runCatching { store.load() }.getOrElse { failed = true; Preferences() }
+        restoreLink()
+        observeLink()
         setContent {
             BackHandler { if (unlocked) closePanel() }
-            if (unlocked) {
+            val remote = linked
+            if (remote != null && unlocked) {
+                EditPanel(remote, ::disconnect, ::closePanel)
+            } else if (remote != null) {
+                ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin, remote.childClock())
+            } else if (unlocked) {
                 ParentPanel(preferences, now, failed, ::submit, ::adjust, ::configure,
-                    ::closePanel, { changeParentPin(this) }, { finishAndRemoveTask() })
+                    ::closePanel, { changeParentPin(this) }, { finishAndRemoveTask() }, ::connect)
             } else {
                 ChildDisplay(preferences.session, now, revealUntil, ::reveal, ::askForPin)
             }
+        }
+    }
+
+    private fun restoreLink() {
+        if (!canLink(preferences.session, true, failed)) return
+        try {
+            linked = links.load()?.let(::linkedSession)
+        } catch (_: Exception) {
+            linkFailed = true
+        }
+    }
+
+    private fun linkedSession(link: TabletLink) = PreviewSession(
+        0, noBackupFilesDir, boot,
+        automaticWall = {
+            if (Settings.Global.getInt(contentResolver, Settings.Global.AUTO_TIME, 0) == 1)
+                System.currentTimeMillis() else -1L
+        },
+        api = ParentApi.https(link.origin, link.readToken, link.commandToken),
+        cacheId = link.cacheId
+    )
+
+    private fun observeLink() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                snapshotFlow { linked }.collectLatest { remote ->
+                    if (remote == null) return@collectLatest
+                    while (true) {
+                        remote.refresh(unlocked)
+                        refresh()
+                        delay(2000)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun connect(link: TabletLink) {
+        if (linked != null || !canLink(preferences.session, unlocked, failed)) return
+        try {
+            val remote = linkedSession(link)
+            links.save(link)
+            linked = remote
+            linkFailed = false
+            closePanel()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not save the link. Local timers are unchanged.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun disconnect() {
+        val remote = linked ?: return
+        if (!unlocked || !canUnlink(remote.pending != null, remote.busy, remote.storageFailed)) return
+        try {
+            remote.forgetWeek()
+            links.clear()
+            linked = null
+            closePanel()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not remove the link.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -71,12 +148,17 @@ class ClockActivity : ComponentActivity() {
         refresh()
     }
 
-    override fun onStop() {
+    // A rapid task switch may resume before Android ever calls onStop.
+    override fun onPause() {
         unlocked = false
         revealUntil = 0
+        handler.removeCallbacks(relock)
+        super.onPause()
+    }
+
+    override fun onStop() {
         unregisterReceiver(changes)
         handler.removeCallbacks(wake)
-        handler.removeCallbacks(relock)
         super.onStop()
     }
 
@@ -97,6 +179,7 @@ class ClockActivity : ComponentActivity() {
 
     private fun askForPin() {
         requestParentPin(this) {
+            if (linkFailed) Toast.makeText(this, "Could not restore NAS access. Link again in Settings.", Toast.LENGTH_LONG).show()
             unlocked = true
             resetLock()
             refresh()
@@ -122,7 +205,11 @@ class ClockActivity : ComponentActivity() {
         }
         updateBrightness()
         handler.removeCallbacks(wake)
-        handler.postDelayed(wake, nextWake(preferences.session, now, revealUntil))
+        val remote = linked?.childClock()
+        val left = remote?.remainingAt(now.elapsed)
+        val edge = left?.let { Math.floorMod(it - 1, MINUTE) + 1 }
+        handler.postDelayed(wake, listOfNotNull(nextWake(preferences.session, now, revealUntil),
+            edge, remote?.wakeIn(now.elapsed)).filter { it > 0 }.min())
     }
 
     private fun submit(plan: Plan, revision: Long, choice: Choice): Change {
@@ -176,7 +263,7 @@ class ClockActivity : ComponentActivity() {
         val limit = options.brightness.coerceIn(10,100) / 100f
         val brightness = when {
             unlocked -> limit
-            !visible(preferences.session, now, revealUntil) -> 0.01f
+            !visible(preferences.session, now, revealUntil) && linked?.childClock()?.remainingAt(now.elapsed) == null -> 0.01f
             quiet(options, now) -> minOf(limit, 0.08f)
             else -> limit
         }
@@ -195,7 +282,7 @@ class ClockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit) {
+private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () -> Unit, unlock: () -> Unit, remote: Mirror? = null) {
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
@@ -207,7 +294,12 @@ private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () 
             }
         }
     }) {
-        if (visible(s, now, revealUntil)) {
+        val left = remote?.remainingAt(now.elapsed)
+        if (remote != null && left != null) {
+            val frame = remote.frameAt(now.elapsed)
+            ClockFace(now.local.toLocalTime(), frame.current?.name.orEmpty(), frame.next.orEmpty(),
+                left, paused = false, completed = false)
+        } else if (visible(s, now, revealUntil)) {
             val current = s.current.takeUnless { s.waiting }
             ClockFace(now.local.toLocalTime(), current?.plan?.name.orEmpty(), s.queue.firstOrNull()?.name.orEmpty(),
                 if (current == null) null else remaining(s, now), current?.paused != null,

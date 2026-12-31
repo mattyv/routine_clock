@@ -2,7 +2,7 @@
 
 The launcher opens a local tablet clock. Tap the idle black screen to see the time for 15 seconds. Hold for three seconds to set a parent PIN on first use or unlock the controls thereafter. Set the PIN before giving the tablet to a child. Sound defaults to off.
 
-Use a preset, custom duration, fixed end time or untimed activity. Starting another activity requires a choice to keep, replace or queue. Durations support pause and extension. A fixed end time stays fixed. Parent settings include brightness, quiet hours, PIN changes and exit. Data stays on this tablet. The NAS supplies build-time rules only.
+Use a preset, custom duration, fixed end time or untimed activity. Starting another activity requires a choice to keep, replace or queue. Durations support pause and extension. A fixed end time stays fixed. Parent settings include brightness, quiet hours, PIN changes and exit. By default data stays on this tablet. The parent can opt into private NAS sync in Settings.
 
 ## Preview on this Mac
 
@@ -98,7 +98,7 @@ adb -s emulator-5580 shell am start -W -S -n clock.probe/.MirrorActivity --ei po
 
 Start a timed activity from the page. The debug display fetches a full snapshot every two seconds in the foreground. It shows the next name, hides expired timers and uses elapsed time for the active countdown if disconnected. It waits for the server to confirm the next step. Idle screens are black until tapped. This activity uses the disposable test credential on loopback. It cannot read or replace a saved tablet routine. Stop the service with Control-C and remove the tunnel with `adb -s emulator-5580 reverse --remove tcp:$PORT`.
 
-The installed release remains local-only. Device enrollment, secure remote transport, an offline schedule cache and live NAS tests remain open.
+The debug mirror remains a separate disposable session. For the regular launcher see Private tablet pairing below.
 
 ### Evidence
 
@@ -129,7 +129,7 @@ Open `/planner` on the disposable Go service to build a reusable routine, select
 
 ### Seven-day offline preview
 
-Run `python3 sync-preview.py` after `./preview.sh` to check the debug display. The Mac resolves the rest of today and the following six Hong Kong dates. The tablet saves each changed week in its private no-backup directory. It uses elapsed time to progress through the downloaded steps, keeping gaps idle. An app restart on the same boot restores the original deadlines. After reboot, recovery depends on the automatic clock checks below. A missing boot count or an expired or unreadable cache requires reconnection. This is a disposable debug preview. The household launcher and physical tablet have not been migrated to this service.
+Run `python3 sync-preview.py` after `./preview.sh` to check the debug display. The Mac resolves the rest of today and the following six Hong Kong dates. The tablet saves each changed week in its private no-backup directory. It uses elapsed time to progress through the downloaded steps, keeping gaps idle. An app restart on the same boot restores the original deadlines. After reboot, recovery depends on the automatic clock checks below. A missing boot count or an expired or unreadable cache requires reconnection. This is a disposable debug preview. The regular launcher uses its own credentials and cache when linked.
 
 - `./gradlew testDebugUnitTest --tests '*OfflineWeekTest'` first failed four behaviour examples. The Java adapter passed all 14 shared boundary examples. The weekly tests now cover offline transitions, gaps, stale updates, changed instances, invalid ranges, expiry and same-boot restart.
 - `./gradlew testDebugUnitTest --tests '*OfflineServiceTest'` first reported no offline clock after restart. It now stops the real temporary Go process, advances the injected clock and recovers breakfast without restarting the countdown.
@@ -142,3 +142,17 @@ Reopen the debug display on its original preview port. After a reboot, the table
 The first test attempt was blocked by a stale source pin. After pinning the verified module, `./gradlew testDebugUnitTest --tests '*Offline*'` failed three examples for missing recovery. `./check.sh lintDebug` then passed the tests, including 20 shared Go and Java cache-time examples, and built both APKs. Lint reported 19 warnings and no errors.
 
 On RoutineClockTablet, the debug preview cached a one-minute dressing timer followed by breakfast. With the preview connection removed, the emulator rebooted and its boot count increased from 2 to 3. Explicitly reopening the same preview showed dressing and then breakfast at the original deadline. This tested offline recovery after relaunch. Automatic startup and physical Samsung reboot behaviour remain open.
+
+## Private tablet pairing
+
+With no local timer or queue, hold for three seconds, unlock, and select **Settings → Link to NAS**. Enter the private HTTPS origin, read token and command token on one line separated by spaces. Keep this line secret. The server needs a matching device entry as documented in the companion repository. The Android app checks both credentials against the same device and stores the connection encrypted using Android Keystore. The linked panel supports timed starts, conflict choices and one pending offline edit. Local-only controls are available again after disconnect.
+
+**Disconnect tablet** removes the encrypted link and its cached week. Resolve pending edits first. Remove the device entry on the server to revoke access. Server revocation alone cannot erase an offline copy. Each new pairing uses a separate cache.
+
+### Local verification
+
+- The HTTPS transport tests first accepted bad origins and credentials and failed the weekly read. They now cover separate credentials, certificate trust and redirects. The injected TLS fixture uses a throwaway certificate.
+- The first private session test received no schedule. A real Go process, temporary SQLite database, test TLS proxy and Kotlin session now verify reads, a submitted timer and offline restart. A further test reproduced a surviving cache after disconnect and passed after cleanup.
+- LinkModeTest first allowed linking with a running timer and unlinking with unsent changes. TabletLinkTest initially failed five examples. PairClockTest exposed missing matching logic. These tests now pass. The pairing comparison uses constructed response objects.
+- A quick Home and return on a disposable Android 15 emulator left settings open. Relocking on pause fixed the release APK check. A separate temporary debug build trusted a local test certificate and verified Android Keystore pairing, a breakfast timer across connected and disconnected cold starts, reconnect and disconnect cleanup. The temporary trust configuration is absent from this repository.
+- `./check.sh clean lintDebug` passed after moving sync code into the launcher. `./check.sh lintDebug` passed after the final cleanup changes. Lint reported 19 warnings and zero errors. Physical pairing, trusted private proxy and live NAS rollout are pending.

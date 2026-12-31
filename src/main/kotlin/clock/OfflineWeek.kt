@@ -56,7 +56,17 @@ private fun decodeSlots(values: JSONArray, until: Long): List<Slot> = buildList 
 // After a reboot the first usable observation becomes this boot's elapsed-time
 // anchor. Persist it before display so another process restart cannot rewind it.
 internal class WeekDisk(private val file: File, private val boot: Int) {
-    fun load(elapsed: Long, automaticWall: Long = -1L): Mirror? {
+    private var forgotten = false
+    private val temporary get() = File(file.parentFile, file.name + ".new")
+
+    // An in-flight poll must not recreate the cache after unlinking.
+    @Synchronized fun forget() {
+        Files.deleteIfExists(temporary.toPath())
+        Files.deleteIfExists(file.toPath())
+        forgotten = true
+    }
+
+    @Synchronized fun load(elapsed: Long, automaticWall: Long = -1L): Mirror? {
         if (boot < 0 || !file.isFile || file.length() > WEEK_BYTES + 1024) return null
         return try {
             val data = JSONObject(file.readText())
@@ -77,11 +87,12 @@ internal class WeekDisk(private val file: File, private val boot: Int) {
         return Mirror(week.frame(saved.snapshot, now), elapsed, week).also(::save)
     }
 
-    fun save(value: Mirror) {
+    @Synchronized fun save(value: Mirror) {
+        if (forgotten) return
         val week = value.week ?: return
         if (boot < 0) return
         val data = encode(value.snapshot, week).put("boot", boot).put("received", value.received)
-        val temp = File(file.parentFile, file.name + ".new")
+        val temp = temporary
         FileOutputStream(temp).use {
             it.write(data.toString().toByteArray())
             it.fd.sync()

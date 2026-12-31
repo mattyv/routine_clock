@@ -10,13 +10,14 @@ import java.util.UUID
 
 internal class PreviewSession(private val port: Int, directory: File, boot: Int = -1,
     private val automaticWall: () -> Long = { -1L },
+    private val api: ParentApi = ParentApi(port),
+    cacheId: String = port.toString(),
     private val elapsedTime: () -> Long = SystemClock::elapsedRealtime
 ) {
-    private val cache = WeekDisk(File(directory, "week-$port.json"), boot)
+    private val cache = WeekDisk(File(directory, "week-$cacheId.json"), boot)
     private var restored = false
-    private val api = ParentApi(port)
     private val box = try {
-        Outbox(EditJournal(File(directory, "mirror-$port.json")))
+        Outbox(EditJournal(File(directory, "mirror-$cacheId.json")))
     } catch (_: IOException) {
         null
     }
@@ -97,7 +98,7 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
             restored = true
             mirror = withContext(Dispatchers.IO) { cache.load(elapsedTime(), automaticWall()) }
         }
-        val update = withContext(Dispatchers.IO) { readOffline(port, elapsedTime) } ?: return
+        val update = withContext(Dispatchers.IO) { api.readOffline(elapsedTime) } ?: return
         val previous = mirror
         val fresh = previous?.acceptWeek(update) ?: update
         mirror = fresh
@@ -109,6 +110,8 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
             }
         }
     }
+
+    fun forgetWeek() = cache.forget()
 
     fun childClock(): Mirror? {
         val time = now()
@@ -128,7 +131,7 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
             if (pending == null) applied++
             if (response == null) online = false
             notice = when {
-                pending == null -> "Saved on the Mac."
+                pending == null -> "Timer saved."
                 response == null -> "Waiting for confirmation. The same request will be retried."
                 else -> "Change not applied. Review the current routine."
             }

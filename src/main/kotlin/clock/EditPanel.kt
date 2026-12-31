@@ -25,7 +25,7 @@ private fun stamp(value: Long) = timeFormat.format(Instant.ofEpochMilli(value))
 private data class Proposal(val name: String, val minutes: Int, val seen: Review?)
 
 @Composable
-internal fun EditPanel(session: PreviewSession, close: () -> Unit) {
+internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, close: () -> Unit) {
     val whenOpened = remember { session.applied }
     LaunchedEffect(session.applied) {
         if (session.applied != whenOpened) close()
@@ -40,7 +40,7 @@ internal fun EditPanel(session: PreviewSession, close: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Parent controls", fontSize = 31.sp)
                     Spacer(Modifier.weight(1f))
-                    Text(if (session.online) "Connected to Mac" else "Offline · Remote state unknown",
+                    Text(if (session.online) "Connected" else "Offline · Remote state unknown",
                         color = if (session.online) accent else Color(0xffffc58d))
                     Spacer(Modifier.width(24.dp))
                     OutlinedButton(close) { Text("Back to clock") }
@@ -49,6 +49,7 @@ internal fun EditPanel(session: PreviewSession, close: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(42.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         RemoteSummary(state, session.online)
+                        if (unlink != null) DisconnectClock(session, unlink)
                         if (session.notice.isNotBlank()) Text(session.notice, color = accent)
                     }
                     Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -80,7 +81,7 @@ internal fun EditPanel(session: PreviewSession, close: () -> Unit) {
 
 @Composable
 private fun RemoteSummary(state: Review?, online: Boolean) {
-    Text(if (online) "ON THE MAC" else "LAST KNOWN ROUTINE", color = accent, letterSpacing = 1.sp)
+    Text(if (online) "SHARED ROUTINE" else "LAST KNOWN ROUTINE", color = accent, letterSpacing = 1.sp)
     val active = state?.current
     if (active == null) {
         Text(if (state == null) "No snapshot yet" else "No activity running", fontSize = 25.sp)
@@ -146,4 +147,19 @@ private fun Choices(state: Review?, online: Boolean, keep: () -> Unit, select: (
             }
         }
     }
+}
+
+
+@Composable
+private fun DisconnectClock(session: PreviewSession, unlink: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    val enabled = canUnlink(session.pending != null, session.busy, session.storageFailed)
+    OutlinedButton({ confirm = true }, enabled = enabled) { Text("Disconnect tablet") }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("Return to local timers?") },
+        text = { Text("The shared routine will keep running on the NAS. Remove the tablet from the NAS to revoke access.") },
+        confirmButton = { Button({ confirm = false; unlink() }, enabled = enabled) { Text("Disconnect") } },
+        dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } }
+    )
 }
