@@ -6,7 +6,9 @@ import org.junit.Test
 class ClockTest {
     @Test fun sharedExamples() {
         val input = requireNotNull(javaClass.getResourceAsStream("/clock.txt"))
-        val report = checkClock(input)
+        val report = checkClock(input, requireNotNull(javaClass.getResourceAsStream("/commands.txt")))
+        assertEquals("5 min", report.offer)
+        assertEquals(30, report.count)
         assertEquals("15 min", report.breakfast)
         assertEquals("1 min", report.lastTick)
         assertEquals("0 min", report.deadline)

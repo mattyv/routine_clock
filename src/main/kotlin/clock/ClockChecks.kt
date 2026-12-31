@@ -21,22 +21,22 @@ private data class Example(
 }
 
 data class Report(
-    val count: Int, val breakfast: String, val lastTick: String, val deadline: String,
+    val count: Int, val offer: String, val breakfast: String, val lastTick: String, val deadline: String,
     val departure: String, val replace: String, val stale: String
 )
 
-fun checkClock(input: InputStream): Report = input.bufferedReader().useLines { lines ->
+fun checkClock(input: InputStream, commands: InputStream): Report = input.bufferedReader().useLines { lines ->
     val examples = lines.drop(1).map(::parseExample).toList()
     val results = examples.associate { it.name to it.verify() }
     check(results.size == examples.size) { "Duplicate example name" }
-    summarize(results)
+    summarize(results, checkCommands(commands))
 }
 
-private fun summarize(results: Map<String, Result>): Report {
+private fun summarize(results: Map<String, Result>, commands: CommandReport): Report {
     fun minutes(name: String) = "${results.getValue(name).minutes} min"
     fun decision(name: String) = if (results.getValue(name).allowed) "Allowed" else "Blocked"
     return Report(
-        results.size, minutes("breakfast"), minutes("lastTick"), minutes("deadline"),
+        results.size + commands.count, "${commands.offeredMinutes} min", minutes("breakfast"), minutes("lastTick"), minutes("deadline"),
         decision("departure"), decision("replace"), decision("stale")
     )
 }

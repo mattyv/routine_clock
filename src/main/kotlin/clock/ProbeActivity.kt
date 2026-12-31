@@ -13,13 +13,14 @@ class ProbeActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        val outcome = runCatching { checkClock(assets.open("clock.txt")) }
+        val outcome = runCatching { checkClock(assets.open("clock.txt"), assets.open("commands.txt")) }
         setContentView(column().apply {
             setBackgroundColor(0xff0d151b.toInt())
             addView(label("R O U T I N E   C L O C K", 15f, grey).apply { gravity = Gravity.CENTER })
             outcome.onSuccess { report ->
                 addView(label("${report.count} checks passed", 42f, mint).apply { gravity = Gravity.CENTER })
                 addView(results(report))
+                addView(label("10 min requested · ${report.offer} offered · timer unchanged", 19f, white).apply { gravity = Gravity.CENTER })
             }.onFailure { addView(label("Check failed · $it", 19f, white)) }
         })
     }

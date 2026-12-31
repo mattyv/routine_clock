@@ -42,7 +42,8 @@ run_variant() {
     tablet shell uiautomator dump /data/local/tmp/clock.xml
     tablet exec-out cat /data/local/tmp/clock.xml > "build/$variant.xml"
     tablet exec-out screencap -p > "build/$variant.png"
-    grep -oE '[0-9]+ checks passed' "build/$variant.xml"
+    grep -Fq 'text="30 checks passed"' "build/$variant.xml"
+    echo "$variant: 30 checks passed"
 }
 
 ./check.sh
