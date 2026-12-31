@@ -18,11 +18,16 @@ start_tablet() {
             options+=(-no-window -gpu swiftshader_indirect -no-snapshot)
         fi
         nohup emulator -avd "$avd" -port "$port" "${options[@]}" > build/emulator.log 2>&1 < /dev/null &
+        local emulator_pid=$!
     fi
     for attempt in {1..120}; do
         if [[ "$(tablet shell getprop sys.boot_completed 2>/dev/null || true)" == 1 ]]; then
             tablet emu avd name | tr -d '\r' | grep -Fx "$avd" || { echo "Unexpected emulator on $port" >&2; exit 1; }
             return
+        fi
+        if [[ -n "${emulator_pid:-}" ]] && ! kill -0 "$emulator_pid" 2>/dev/null; then
+            tail -30 build/emulator.log >&2
+            exit 1
         fi
         sleep 1
     done

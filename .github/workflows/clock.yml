@@ -42,7 +42,14 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;default;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/clock-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           avdmanager create avd -n RoutineClockTablet -k 'system-images;android-35;default;x86_64' -d medium_tablet <<< no
+          descriptor=$(find "$ANDROID_AVD_HOME" "$HOME" -name RoutineClockTablet.ini -type f -print -quit)
+          test -f "$descriptor"
+          export ANDROID_AVD_HOME="$(dirname "$descriptor")"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx RoutineClockTablet
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
       - name: Compare Go and Kotlin and run debug and minified APKs
         run: ./preview.sh
