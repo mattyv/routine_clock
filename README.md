@@ -4,6 +4,16 @@ The launcher opens a local tablet clock. Tap the idle black screen to see the ti
 
 Use a preset, custom duration, fixed end time or untimed activity. Starting another activity requires a choice to keep, replace or queue. Durations support pause and extension. A fixed end time stays fixed. Parent settings include brightness, quiet hours, PIN changes and exit. By default data stays on this tablet. The parent can opt into private NAS sync in Settings.
 
+## Update a tablet from GitHub
+
+Open the [latest private release](https://github.com/mattyv/routine_clock/releases/latest) in a browser signed into GitHub with repository access. Download **RoutineClock-release.apk** under Assets, open the download and choose **Update**. If Android asks, temporarily allow installs from that browser and switch the permission off afterwards. If Android rejects the update, keep the existing app installed to preserve pairing and settings. Sign out of GitHub on shared tablets.
+
+For another release, increase the version code and version name in `build.gradle`, push to main and check CI. From a clean checkout on the original signing Mac run `tools/release-tablets.sh "What changed"`. This runs the local checks and publishes one APK to the private repository. The latest download link stays the same. The tablets install only when you choose to update.
+
+Keep the original Android debug keystore private and backed up. These household builds use that existing identity for compatibility. GitHub runners use different keys. Never upload the keystore. The release check pins the tablet certificate, rejects debuggable packages and requires a higher version code.
+
+The initial `tools/verify-update.sh` check rejected build 1 against version 1. After the version bump, `./check.sh lintDebug` passed and the same check accepted release build 2 and rejected the debug APK.
+
 ## Preview on this Mac
 
 Run `./preview.sh` from this directory. It builds and tests debug and R8-minified release on RoutineClockTablet at port 5580. It then reinstalls debug and leaves a static B4 reference at 7:10 with dressing followed by cereal. Screenshots go to `build/debug.png`, `build/release.png` and `build/reference.png`. Both variants use the local debug key for testing.
