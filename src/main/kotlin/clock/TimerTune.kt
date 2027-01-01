@@ -3,6 +3,8 @@ package clock.probe
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.AudioManager
+import android.media.ToneGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -68,5 +70,31 @@ private fun addBell(mix: DoubleArray, start: Double, hz: Double) {
         val phase = 2 * PI * hz * t
         val envelope = minOf(1.0, t / 0.008, (RING - t) / 0.04) * exp(-7 * t)
         mix[offset + i] += 7800 * envelope * (sin(phase) + 0.17 * sin(2.01 * phase))
+    }
+}
+
+internal fun soundPreview(enabled: Boolean, music: Boolean): List<TimerCue> = when {
+    !enabled -> emptyList()
+    music -> listOf(TimerCue.Start, TimerCue.Finish)
+    else -> listOf(TimerCue.Start)
+}
+
+internal suspend fun playTimerSound(music: Boolean, cue: TimerCue, variation: Int) {
+    if (music) {
+        try {
+            playTimerTune(cue, variation)
+            return
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: RuntimeException) {
+            // Fall back to the chime if the device cannot play generated audio.
+        }
+    }
+    val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 25) }.getOrNull() ?: return
+    try {
+        tone.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+        delay(500)
+    } finally {
+        tone.release()
     }
 }

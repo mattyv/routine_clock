@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TimerTuneTest {
+    @Test fun previewPlaysOnlyTheSelectedSoundAndNeverWhenMuted() {
+        assertTrue(soundPreview(false, true).isEmpty())
+        assertTrue(soundPreview(false, false).isEmpty())
+        assertEquals(listOf(TimerCue.Start), soundPreview(true, false))
+        assertEquals(listOf(TimerCue.Start, TimerCue.Finish), soundPreview(true, true))
+    }
+
     @Test fun previousTabletSettingsKeepSoundWithoutOptingIn() {
         val old = java.io.ByteArrayOutputStream()
         java.io.DataOutputStream(old).use {

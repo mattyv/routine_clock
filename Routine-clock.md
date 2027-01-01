@@ -117,3 +117,9 @@ In Parent controls, turn on **Sound on this tablet** and choose **Chime** or **M
 Music plays a rising tune at the start and a resolving tune at the finish of every eligible timer. Adjacent steps share one short transition that ends one step and starts the next. Warnings, quiet hours and reconnects follow the existing chime rules. The tablet synthesizes the music locally.
 
 The original selection test and then four expanded examples failed in `./gradlew --offline testDebugUnitTest --tests clock.probe.LeavingTuneTest`. They covered general timer selection, distinct melodies, adjacent steps and finish identification. After renaming the suite to TimerTuneTest and implementing the choices, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed with 134 tests. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 10` accepted build 11. No physical tablets were attached. Check the selected sound at both ends of a short timer on each tablet.
+
+## Test sound in 0.12
+
+In either parent screen, tap **Test sound** below **Chime / Music**. Chime plays once. Music previews the start and finish melodies in order. The preview uses this tablet only, including during quiet hours if you explicitly tap Test sound. Turning off sound disables the button. Changing the selection or closing the panel stops the preview. No timer is created.
+
+The new preview example failed in `./gradlew --offline testDebugUnitTest --tests '*previewPlaysOnlyTheSelectedSoundAndNeverWhenMuted'` with no preview cues. After connecting the selector to the same playback as timers, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 11` accepted build 12. Physical audio remains to be checked by tapping Test sound on a tablet.

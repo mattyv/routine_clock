@@ -6,8 +6,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -364,25 +362,8 @@ class ClockActivity : ComponentActivity() {
     private var variation = 0
 
     private fun chime(cue: TimerCue) {
-        if (preferences.options.playsTune()) {
-            lifecycleScope.launch {
-                try {
-                    playTimerTune(cue, variation++)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: RuntimeException) {
-                    beep()
-                }
-            }
-        } else beep()
-    }
-
-    private fun beep() {
-        runCatching {
-            val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 25)
-            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
-            handler.postDelayed({ tone.release() }, 500)
-        }
+        val music = preferences.options.playsTune()
+        lifecycleScope.launch { playTimerSound(music, cue, variation++) }
     }
 }
 

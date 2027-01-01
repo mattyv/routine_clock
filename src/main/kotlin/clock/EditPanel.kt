@@ -227,5 +227,16 @@ internal fun TimerSoundChoice(enabled: Boolean, music: Boolean, select: (Boolean
             FilterChip(selected = music, onClick = { select(true) }, enabled = enabled,
                 label = { Text("Music") })
         }
+
+        var testing by remember(enabled, music) { mutableStateOf(false) }
+        OutlinedButton(onClick = { testing = true }, enabled = enabled && !testing) {
+            Text(if (testing) "Playing…" else "Test sound")
+        }
+        if (testing) {
+            LaunchedEffect(enabled, music) {
+                for (cue in soundPreview(enabled, music)) playTimerSound(music, cue, 0)
+                testing = false
+            }
+        }
     }
 }
