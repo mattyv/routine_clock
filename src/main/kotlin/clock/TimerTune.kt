@@ -26,7 +26,17 @@ internal suspend fun playTimerTune(cue: TimerCue, variation: Int) = withContext(
     try {
         check(track.write(samples, 0, samples.size) == samples.size)
         track.play()
-        delay(samples.size * 1000L / SAMPLE_RATE + 250)
+        delay(150)
+        val route = runCatching { track.routedDevice?.type }.getOrNull()
+        delay(samples.size * 1000L / SAMPLE_RATE + 100)
+        val frames = runCatching { track.playbackHeadPosition }.getOrNull() ?: return@withContext "Music started · Progress unavailable"
+        val destination = when (route) {
+            android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth"
+            null -> "Route unavailable"
+            else -> "Output $route"
+        }
+        "Music · $destination · $frames/${samples.size} frames"
     } finally {
         track.release()
     }
@@ -79,22 +89,40 @@ internal fun soundPreview(enabled: Boolean, music: Boolean): List<TimerCue> = wh
     else -> listOf(TimerCue.Start)
 }
 
-internal suspend fun playTimerSound(music: Boolean, cue: TimerCue, variation: Int) {
+private suspend fun playTimerSound(music: Boolean, cue: TimerCue, variation: Int): String {
     if (music) {
         try {
-            playTimerTune(cue, variation)
-            return
+            return playTimerTune(cue, variation)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: RuntimeException) {
             // Fall back to the chime if the device cannot play generated audio.
         }
     }
-    val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 25) }.getOrNull() ?: return
+    val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 25) }.getOrNull() ?: return "Audio unavailable"
     try {
-        tone.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+        val started = tone.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
         delay(500)
+        return when {
+            !started -> "Chime failed"
+            music -> "Music failed · Chime fallback"
+            else -> "Chime started"
+        }
     } finally {
         tone.release()
     }
+}
+
+internal suspend fun playLoggedSound(context: android.content.Context, music: Boolean,
+                                    cue: TimerCue, variation: Int, preview: Boolean = false) {
+    val source = if (preview) "Test $cue" else cue.name
+    val result = try {
+        playTimerSound(music, cue, variation)
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        context.logSound("$source · Interrupted")
+        throw cancelled
+    } catch (error: RuntimeException) {
+        "Playback failed · ${error.javaClass.simpleName}"
+    }
+    context.logSound("$source · $result")
 }

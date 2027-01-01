@@ -42,9 +42,18 @@ class PrivateServiceTest {
                 runBlocking {
                     tablet.refresh(false)
                     assertTrue("NAS voice opt-in missing", tablet.voiceEnabled)
+                    val cues = LinkedFinish()
+                    val sound = decode(encode(Preferences(options = Options(sound = true, timerMusic = true)))).options
+                    assertFalse(cues.update(tablet.childClock(), 5000, sound.sound, false))
                     val reply = tablet.voice("Telly for twenty minutes", tablet.voiceTarget)
                     assertTrue("Unexpected response: $reply", reply.contains("20"))
                     tablet.refresh(false)
+                    assertTrue(sound.playsTune())
+                    assertTrue("missing start", cues.update(tablet.childClock(), 5000, sound.sound, false))
+                    assertEquals(TimerCue.Start, cues.cue)
+                    val countdown = requireNotNull(tablet.childClock()?.remainingAt(5000))
+                    assertTrue("missing finish", cues.update(tablet.childClock(), 5000 + countdown, sound.sound, false))
+                    assertEquals(TimerCue.Finish, cues.cue)
                 }
                 assertEquals(listOf("codex", "claude"), calls.toList())
                 assertEquals("TV time", tablet.mirror?.snapshot?.current?.name)

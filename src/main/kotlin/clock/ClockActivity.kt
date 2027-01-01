@@ -273,6 +273,7 @@ class ClockActivity : ComponentActivity() {
         val remote = linked?.childClock()
         val silent = quiet(preferences.options, now)
         if (finishes.update(remote, now.elapsed, preferences.options.sound, silent)) finishes.cue?.let(::chime)
+        finishes.skipped?.let { logSound(it) }
         linkedFinish = finishes.screen
         if (linked != null) ringUntil = finishes.ringUntil
         if (silent || now.elapsed >= ringUntil) ringUntil = 0L
@@ -363,7 +364,7 @@ class ClockActivity : ComponentActivity() {
 
     private fun chime(cue: TimerCue) {
         val music = preferences.options.playsTune()
-        lifecycleScope.launch { playTimerSound(music, cue, variation++) }
+        lifecycleScope.launch { playLoggedSound(this@ClockActivity, music, cue, variation++) }
     }
 }
 

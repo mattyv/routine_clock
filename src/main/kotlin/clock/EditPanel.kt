@@ -228,13 +228,15 @@ internal fun TimerSoundChoice(enabled: Boolean, music: Boolean, select: (Boolean
                 label = { Text("Music") })
         }
 
+        val context = androidx.compose.ui.platform.LocalContext.current
         var testing by remember(enabled, music) { mutableStateOf(false) }
         OutlinedButton(onClick = { testing = true }, enabled = enabled && !testing) {
             Text(if (testing) "Playing…" else "Test sound")
         }
+        SoundHistoryButton()
         if (testing) {
             LaunchedEffect(enabled, music) {
-                for (cue in soundPreview(enabled, music)) playTimerSound(music, cue, 0)
+                for (cue in soundPreview(enabled, music)) playLoggedSound(context, music, cue, 0, preview = true)
                 testing = false
             }
         }
