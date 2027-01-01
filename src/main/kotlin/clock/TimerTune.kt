@@ -15,12 +15,11 @@ private const val SAMPLE_RATE = 22050
 private const val STEP = 0.185
 private const val RING = 0.55
 
-internal fun Options.playsTune(name: String?) =
-    sound && leavingTune && name != null && activityIcon(name) == ActivityIcon.Shoes
+internal enum class TimerCue { Start, Finish, Transition }
+internal fun Options.playsTune() = sound && timerMusic
 
-// Synthesize locally so a departure never waits for a download.
-internal suspend fun playLeavingTune(variation: Int) = withContext(Dispatchers.Default) {
-    val samples = leavingSamples(variation)
+internal suspend fun playTimerTune(cue: TimerCue, variation: Int) = withContext(Dispatchers.Default) {
+    val samples = timerSamples(cue, variation)
     val track = musicTrack(samples.size)
     try {
         check(track.write(samples, 0, samples.size) == samples.size)
@@ -40,10 +39,19 @@ private fun musicTrack(sampleCount: Int) = AudioTrack.Builder()
     .setBufferSizeInBytes(sampleCount * Short.SIZE_BYTES)
     .build()
 
-// A short rising bell call followed by a different answer on each start.
-internal fun leavingSamples(variation: Int): ShortArray {
+// At a shared boundary, answer the descending finish with a rising start.
+private fun melody(cue: TimerCue, variation: Int): List<Int> {
     val answers = listOf(listOf(9, 7, 12), listOf(4, 9, 7), listOf(12, 9, 7), listOf(7, 11, 12))
-    val notes = listOf(0, 4, 7) + answers[Math.floorMod(variation, answers.size)]
+    val answer = answers[Math.floorMod(variation, answers.size)]
+    return when (cue) {
+        TimerCue.Start -> listOf(0, 4, 7) + answer
+        TimerCue.Finish -> listOf(12, 9, 7, answer.first(), 4, 0)
+        TimerCue.Transition -> listOf(7, 4, 0, 4, 7, 12)
+    }
+}
+
+internal fun timerSamples(cue: TimerCue, variation: Int): ShortArray {
+    val notes = melody(cue, variation)
     val mix = DoubleArray(((notes.size * STEP + RING) * SAMPLE_RATE).toInt())
     notes.forEachIndexed { index, pitch ->
         val beat = if (index < 3) index else index + 1

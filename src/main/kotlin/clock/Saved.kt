@@ -54,7 +54,7 @@ internal fun encode(value: Preferences): ByteArray {
             out.writeInt(quietEnd)
             out.writeBoolean(sound)
             out.writeInt(brightness)
-            out.writeBoolean(leavingTune)
+            out.writeBoolean(timerMusic)
         }
         out.writeInt(value.recent.size)
         value.recent.forEach(out::writeUTF)
@@ -69,7 +69,7 @@ internal fun decode(bytes: ByteArray) = DataInputStream(bytes.inputStream()).use
     if (version !in 1..VERSION) throw IOException("Unknown timer format")
     val session = input.readSession()
     val options = Options(input.readInt(), input.readInt(), input.readBoolean(), input.readInt(),
-        leavingTune = version >= 2 && input.readBoolean())
+        timerMusic = version >= 2 && input.readBoolean())
     val recent = List(input.count()) { input.readUTF() }
     val defaults = List(input.count()) { input.readUTF() to input.readInt() }.toMap()
     if (input.available() != 0) throw IOException("Extra timer data")

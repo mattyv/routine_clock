@@ -36,7 +36,7 @@ private fun reviewLabel(plan: Plan): String {
 @Composable
 internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, admin: (() -> Unit)? = null,
                        updates: TabletUpdates?, sound: Boolean = false, onSound: ((Boolean) -> Unit)? = null,
-                       leavingTune: Boolean = false, onTune: ((Boolean) -> Unit)? = null, close: () -> Unit) {
+                       timerMusic: Boolean = false, onTune: ((Boolean) -> Unit)? = null, close: () -> Unit) {
     val whenOpened = remember { session.applied }
     LaunchedEffect(session.applied) {
         if (session.applied != whenOpened) close()
@@ -65,22 +65,12 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, ad
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("Sound on this tablet", fontSize = 20.sp)
-                                    Text("Chimes and spoken replies · Silent during quiet hours", color = muted)
+                                    Text("Timer sounds and spoken replies · Silent during quiet hours", color = muted)
                                 }
                                 Switch(checked = sound, onCheckedChange = null)
                             }
                         }
-                        if (onTune != null) {
-                            Row(Modifier.toggleable(value = leavingTune, enabled = sound, role = Role.Switch, onValueChange = onTune),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("Leaving tune on this tablet", fontSize = 20.sp)
-                                    Text(if (sound) "Plays instead of the start chime for leaving and shoes."
-                                        else "Turn on sound to use the tune.", color = muted)
-                                }
-                                Switch(checked = leavingTune, enabled = sound, onCheckedChange = null)
-                            }
-                        }
+                        if (onTune != null) TimerSoundChoice(sound, timerMusic, onTune)
                         if (admin != null) Button(onClick = admin) { Text("Open admin page") }
                         if (updates != null) TabletUpdateControls(updates)
                         if (unlink != null) DisconnectClock(session, unlink)
@@ -225,4 +215,17 @@ private fun DisconnectClock(session: PreviewSession, unlink: () -> Unit) {
         confirmButton = { Button({ confirm = false; unlink() }, enabled = enabled) { Text("Disconnect") } },
         dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } }
     )
+}
+
+@Composable
+internal fun TimerSoundChoice(enabled: Boolean, music: Boolean, select: (Boolean) -> Unit) {
+    Column {
+        Text("Timer starts and finishes", fontSize = 18.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FilterChip(selected = !music, onClick = { select(false) }, enabled = enabled,
+                label = { Text("Chime") })
+            FilterChip(selected = music, onClick = { select(true) }, enabled = enabled,
+                label = { Text("Music") })
+        }
+    }
 }

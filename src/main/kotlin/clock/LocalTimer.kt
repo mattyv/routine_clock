@@ -20,7 +20,7 @@ data class Session(
     val current: Running? = null, val queue: List<Plan> = emptyList(),
     val revision: Long = 0, val doneUntil: Long = 0, val waiting: Boolean = false
 )
-data class Options(val quietStart: Int = 0, val quietEnd: Int = 0, val sound: Boolean = false, val brightness: Int = 60, val leavingTune: Boolean = false)
+data class Options(val quietStart: Int = 0, val quietEnd: Int = 0, val sound: Boolean = false, val brightness: Int = 60, val timerMusic: Boolean = false)
 data class Tick(val session: Session, val chime: Boolean = false, val finished: String? = null, val ringFor: Long = 0)
 enum class Choice { Ask, Replace, Queue }
 enum class Control { Pause, Resume, Skip, Wait, Cancel, Extend }

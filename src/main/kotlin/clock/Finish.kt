@@ -7,7 +7,7 @@ internal const val FINISH_DISPLAY_MS = 20_000L
 internal data class Finish(val name: String, val until: Long)
 
 internal class LinkedFinish {
-    var startedName: String? = null
+    var cue: TimerCue? = null
         private set
     var ringUntil = 0L
         private set
@@ -18,7 +18,7 @@ internal class LinkedFinish {
 
     // Keep the last displayed step because a fresh week may omit it at expiry.
     fun update(mirror: Mirror?, elapsed: Long, sound: Boolean, quiet: Boolean): Boolean {
-        startedName = null
+        cue = null
         val baseline = lastWeek
         val source = mirror?.week
         val changed = source != null && baseline != null && source.instance != baseline.instance
@@ -39,7 +39,7 @@ internal class LinkedFinish {
             }
             val start = earlier?.start ?: source?.active(frame.nowMs)?.start ?: frame.nowMs
             val eligible = Rules.ShouldChime(sound, quiet, frame.nowMs.toBigInteger(), start.toBigInteger())
-            if (eligible) startedName = current.name
+            if (eligible) cue = TimerCue.Start
             return eligible
         }
 
@@ -49,7 +49,7 @@ internal class LinkedFinish {
             if (observed == null) screen = Finish(previous.name, ringUntil)
         }
         val eligible = Rules.ShouldChime(sound, quiet, frame.nowMs.toBigInteger(), previous.endsMs.toBigInteger())
-        if (eligible) startedName = observed?.name
+        if (eligible) cue = if (observed == null) TimerCue.Finish else TimerCue.Transition
         return eligible
     }
 }

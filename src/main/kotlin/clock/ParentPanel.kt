@@ -262,13 +262,9 @@ private fun SettingsPanel(initial: Options, changePin: () -> Unit, exit: () -> U
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(options.sound, { options = options.copy(sound = it) })
             Spacer(Modifier.width(14.dp))
-            Text("Chime when timers start and finish")
+            Text("Sound on this tablet")
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(options.leavingTune, { options = options.copy(leavingTune = it) }, enabled = options.sound)
-            Spacer(Modifier.width(14.dp))
-            Text("Leaving tune on this tablet")
-        }
+        TimerSoundChoice(options.sound, options.timerMusic) { options = options.copy(timerMusic = it) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button({ save(options) }) { Text("Save settings") }
             OutlinedButton(changePin) { Text("Change PIN") }

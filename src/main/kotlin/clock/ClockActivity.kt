@@ -96,7 +96,7 @@ class ClockActivity : ComponentActivity() {
                 AdminPage(destination) { adminOpen = false }
             } else if (remote != null && unlocked) {
                 EditPanel(remote, ::disconnect, { adminOpen = true }, updates = updates, sound = preferences.options.sound,
-                    onSound = ::setSound, leavingTune = preferences.options.leavingTune,
+                    onSound = ::setSound, timerMusic = preferences.options.timerMusic,
                     onTune = ::setTune, close = ::closePanel)
             } else if (remote != null) {
                 val silent = quiet(preferences.options, now)
@@ -270,11 +270,11 @@ class ClockActivity : ComponentActivity() {
                 localFinishedName = result.finished.orEmpty()
                 ringUntil = now.elapsed + result.ringFor
             }
-            if (result.chime) chime()
+            if (result.chime) chime(if (result.session.current == null) TimerCue.Finish else TimerCue.Transition)
         }
         val remote = linked?.childClock()
         val silent = quiet(preferences.options, now)
-        if (finishes.update(remote, now.elapsed, preferences.options.sound, silent)) chime(finishes.startedName)
+        if (finishes.update(remote, now.elapsed, preferences.options.sound, silent)) finishes.cue?.let(::chime)
         linkedFinish = finishes.screen
         if (linked != null) ringUntil = finishes.ringUntil
         if (silent || now.elapsed >= ringUntil) ringUntil = 0L
@@ -302,7 +302,7 @@ class ClockActivity : ComponentActivity() {
     private fun commit(change: Change, base: Preferences): Change {
         if (change.message.isNotEmpty()) return change
         if (!persist(base.copy(session = change.state))) return Change(preferences.session, "save")
-        if (change.startChime(now, preferences.options)) chime(change.state.current?.plan?.name)
+        if (change.startChime(now, preferences.options)) chime(TimerCue.Start)
         ringUntil = 0L
         closePanel()
         return change
@@ -356,18 +356,18 @@ class ClockActivity : ComponentActivity() {
     }
 
     private fun setTune(enabled: Boolean) {
-        if (!persist(preferences.copy(options = preferences.options.copy(leavingTune = enabled)))) {
+        if (!persist(preferences.copy(options = preferences.options.copy(timerMusic = enabled)))) {
             Toast.makeText(this, "Could not save tune setting.", Toast.LENGTH_LONG).show()
         }
     }
 
     private var variation = 0
 
-    private fun chime(startedName: String? = null) {
-        if (preferences.options.playsTune(startedName)) {
+    private fun chime(cue: TimerCue) {
+        if (preferences.options.playsTune()) {
             lifecycleScope.launch {
                 try {
-                    playLeavingTune(variation++)
+                    playTimerTune(cue, variation++)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (_: RuntimeException) {

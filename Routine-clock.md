@@ -109,3 +109,11 @@ All three initial examples in `./gradlew --offline testDebugUnitTest --tests clo
 “Get dressed for bed” now uses the clothing icon. Bedtime keeps the ordinary chime when sound is enabled outside quiet hours.
 
 The calendar and routine example in `./gradlew testDebugUnitTest --tests clock.probe.ActivityIconTest` returned Other instead of Dress. After adding the label, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed and `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 9` accepted build 10.
+
+## Timer music in 0.11
+
+In Parent controls, turn on **Sound on this tablet** and choose **Chime** or **Music** under **Timer starts and finishes**. Each tablet keeps its own choice. The old leaving tune switch selects Music when enabled and Chime otherwise. Turn off sound for silence.
+
+Music plays a rising tune at the start and a resolving tune at the finish of every eligible timer. Adjacent steps share one short transition that ends one step and starts the next. Warnings, quiet hours and reconnects follow the existing chime rules. The tablet synthesizes the music locally.
+
+The original selection test and then four expanded examples failed in `./gradlew --offline testDebugUnitTest --tests clock.probe.LeavingTuneTest`. They covered general timer selection, distinct melodies, adjacent steps and finish identification. After renaming the suite to TimerTuneTest and implementing the choices, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed with 134 tests. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 10` accepted build 11. No physical tablets were attached. Check the selected sound at both ends of a short timer on each tablet.
