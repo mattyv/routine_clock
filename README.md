@@ -221,9 +221,13 @@ Use **Shower** or **Shower time** for the shower head and **Leave home** or **Sh
 
 ### Fixed routine slices
 
-The hands move across fixed slices. Each colour and picture represents one step. The number on the right counts down the active step. During the advance warning the number counts down to the first step. The display groups adjacent times because the tablet feed omits template IDs. A gap starts another group. Sequences longer than an hour split at step boundaries to avoid overlap. A single step longer than an hour fills the dial.
+The hands move across fixed slices. Each colour and picture represents one step. The number on the right counts down the active step. During the advance warning the clock shows **Up next**, the activity picture and its scheduled start time. The large countdown appears only when the activity starts. The display groups adjacent times because the tablet feed omits template IDs. A gap starts another group. Sequences longer than an hour split at step boundaries to avoid overlap. A single step longer than an hour fills the dial.
 
 The tablet retains completed steps it saw earlier in the same plan. A newly linked tablet joining mid-routine can only show the steps it receives. For a debug preview run `adb shell am start -S -n clock.probe/.ReferenceActivity --ei morning 43` and repeat with 52.
 
 - `./gradlew testDebugUnitTest --tests '*RoutineDialTest'` initially showed missing slices on the warning, after refresh and on a local timer. The breakfast start rotated from 228 to 288 degrees. An additional offline example lost its slice after reopening.
 - `./gradlew testDebugUnitTest lintDebug assembleDebug` passed 100 tests including seven routine dial tests. A temporary emulator showed the same three slices at 7:37, 7:43 and 7:52. No scheduling rule changed.
+
+### Distinguishing the warning from an active timer
+
+`./gradlew testDebugUnitTest --tests '*ClockFaceTest'` failed when the warning still displayed 10 or 7 minutes until start. The new warning shows a fixed start time, including across midnight. `./gradlew testDebugUnitTest lintDebug` passed 102 tests with no lint errors. In the debug emulator, the morning reference at minute 30 showed **Starts at 7:36** and at minute 36 showed **2 minutes left**.

@@ -26,14 +26,14 @@ class ReferenceActivity : ComponentActivity() {
         val leaving = intent.getBooleanExtra("leaving", false)
         val minute = intent.getIntExtra("morning", -1)
         setContent {
-            if (minute in 36..59) {
+            if (minute in 26..59) {
                 val base = java.time.LocalDate.now().atTime(7, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
                 val steps = listOf(Slot("Get dressed", base + 36 * MINUTE, base + 38 * MINUTE),
                     Slot("Breakfast", base + 38 * MINUTE, base + 58 * MINUTE),
                     Slot("Brush teeth", base + 58 * MINUTE, base + 60 * MINUTE))
                 val week = Week("preview", 1, base + 60 * MINUTE, steps)
                 val face = requireNotNull(Mirror(DisplaySnapshot(1, base, null, null), 0, week).countdownAt(minute * MINUTE))
-                ClockFace(LocalTime.of(7, minute), face.name, face.next, face.left, false, false, slots = face.slices)
+                ClockFace(LocalTime.of(7, minute), face.name, face.next, face.left, false, false, upcoming = face.upcoming, slots = face.slices)
             } else if (leaving) ClockFace(LocalTime.of(7,45), LEAVE_HOME, "School", 15 * MINUTE, false, false)
             else if (finished) ClockFace(LocalTime.of(7,25), "Breakfast", "", null, false, true, ringUntil = until)
             else ClockFace(LocalTime.of(7,10), "Get dressed", "Breakfast", 15 * MINUTE, false, false)

@@ -50,13 +50,7 @@ internal fun ClockFace(
     val face = remember(shirt, cereal) { Face(shirt, cereal) }
     val tint = finishBackground(ringUntil)
     val dial = Dial(time, remaining, slots)
-    val status = when {
-        completed -> "All done"
-        paused -> "Paused"
-        remaining == null -> ""
-        else -> countdownStatus(dial.minutes, upcoming)
-    }
-    val number = if (remaining != null && !completed) dial.minutes.toString() else ""
+    val (number, status) = timerText(dial, remaining, upcoming, paused, completed)
     val description = listOf(dial.timeLabel, if (upcoming) "Up next" else "", activity, number, status, next.takeIf { it.isNotBlank() }?.let { "Next $it" })
         .filterNot { it.isNullOrBlank() }.joinToString(", ")
     ComposeCanvas(modifier.fillMaxSize().semantics { contentDescription = description }) {
@@ -67,9 +61,16 @@ internal fun ClockFace(
     }
 }
 
-internal fun countdownStatus(minutes: Long, upcoming: Boolean): String {
-    val unit = if (minutes == 1L) "minute" else "minutes"
-    return if (upcoming) "$unit until start" else "$unit left"
+internal data class TimerText(val number: String, val status: String)
+
+internal fun timerText(dial: Dial, remaining: Long?, upcoming: Boolean,
+                       paused: Boolean = false, completed: Boolean = false): TimerText {
+    if (completed) return TimerText("", "All done")
+    if (remaining == null) return TimerText("", "")
+    if (upcoming) return TimerText("", "Starts at ${dial.startLabel}")
+    val unit = if (dial.minutes == 1L) "minute" else "minutes"
+    val status = if (paused) "Paused" else "$unit left"
+    return TimerText(dial.minutes.toString(), status)
 }
 
 // Coordinates follow the original B4 drawing at 1280 × 800 logical units.
@@ -133,9 +134,11 @@ internal class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
             label(dial.timeLabel, PANEL, CY, 126f, white, 448f)
         } else {
             label(dial.timeLabel, PANEL, 118f, 78f, white)
-            if (upcoming) label("Up next", PANEL, 181f, 28f, grey)
-            if (completed) finishedActivity(activity, status)
-            else currentActivity(activity, number, status)
+            when {
+                completed -> finishedActivity(activity, status)
+                upcoming -> upcomingActivity(activity, status)
+                else -> currentActivity(activity, number, status)
+            }
         }
         if (next.isNotBlank()) nextActivity(next)
         restore()
@@ -201,6 +204,13 @@ internal class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         radial(dial.minuteAngle, 0f, 200f, mint, 10f)
         radial(dial.minuteAngle, 273f, 299f, mint, 6f)
         drawCircle(CX, CY, 13f, ink)
+    }
+
+    private fun Canvas.upcomingActivity(activity: String, status: String) {
+        label("Up next", PANEL, 242f, 46f, mint)
+        illustration(activity, PANEL, 388f, 192f, 176f)
+        label(activity, PANEL, 542f, 58f, white, 428f)
+        label(status, PANEL, 638f, 36f, grey, 428f, regular = true)
     }
 
     private fun Canvas.finishedActivity(activity: String, status: String) {

@@ -17,6 +17,8 @@ internal class Dial(time: LocalTime, remaining: Long?, slots: List<Slot> = empty
     private val elapsed = time.toNanoOfDay() / 1_000_000
     private val left = remaining?.coerceAtLeast(0) ?: 0L
     val timeLabel: String = time.format(digitalTime)
+    val startLabel = (slots.firstOrNull()?.let { Instant.ofEpochMilli(it.start).atZone(zone).toLocalTime() }
+        ?: time.plusNanos(left * 1_000_000)).format(digitalTime)
     val hourAngle = (elapsed % (12 * HOUR_MS)) * TURN / (12 * HOUR_MS)
     val minuteAngle = (elapsed % HOUR_MS) * TURN / HOUR_MS
     val sectors = slots.map { it.sector(zone) }
