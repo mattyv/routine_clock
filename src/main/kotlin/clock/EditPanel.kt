@@ -63,8 +63,8 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, ad
                             Row(Modifier.toggleable(value = sound, role = Role.Switch, onValueChange = onSound),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Chime on this tablet", fontSize = 20.sp)
-                                    Text("Start and finish · Silent during quiet hours", color = muted)
+                                    Text("Sound on this tablet", fontSize = 20.sp)
+                                    Text("Chimes and spoken replies · Silent during quiet hours", color = muted)
                                 }
                                 Switch(checked = sound, onCheckedChange = null)
                             }

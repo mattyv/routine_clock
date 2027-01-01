@@ -7,6 +7,8 @@ import android.graphics.Paint
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.remember
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import java.time.LocalTime
@@ -26,7 +28,15 @@ class ReferenceActivity : ComponentActivity() {
         val leaving = intent.getBooleanExtra("leaving", false)
         val minute = intent.getIntExtra("morning", -1)
         setContent {
-            if (minute in 26..59) {
+            if (intent.getBooleanExtra("voice", false)) {
+                Box {
+                    ClockFace(LocalTime.of(7,10), "Get dressed", "Breakfast", 15 * MINUTE, false, false)
+                    val hold = remember { VoiceHold { ReferenceMic() } }
+                    VoiceOverlay(hold, reveal = {}) {
+                        hold.press(true, {}) { hold.answer("Five minutes added.") }
+                    }
+                }
+            } else if (minute in 26..59) {
                 val base = java.time.LocalDate.now().atTime(7, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
                 val steps = listOf(Slot("Get dressed", base + 36 * MINUTE, base + 38 * MINUTE),
                     Slot("Breakfast", base + 38 * MINUTE, base + 58 * MINUTE),
@@ -65,4 +75,15 @@ class ReferenceActivity : ComponentActivity() {
             }
         }
     }
+}
+
+// Gesture preview only. Never opens a microphone or sends an actual command.
+private class ReferenceMic : VoiceMic {
+    private lateinit var heard: (String) -> Unit
+    override fun start(ready: () -> Unit, result: (String) -> Unit, failed: (String) -> Unit) {
+        heard = result
+        ready()
+    }
+    override fun stop() = heard("Another five minutes")
+    override fun close() = Unit
 }

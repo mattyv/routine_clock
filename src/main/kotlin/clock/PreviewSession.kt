@@ -8,6 +8,10 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
+internal data class VoiceTarget(
+    val instance: String, val revision: Long, val planRevision: Long, val current: DisplayStep?
+)
+
 internal class PreviewSession(private val port: Int, directory: File, boot: Int = -1,
     private val automaticWall: () -> Long = { -1L },
     internal val api: ParentApi = ParentApi(port),
@@ -40,6 +44,31 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
     var mirror by mutableStateOf<Mirror?>(null)
         private set
     private var anchor: Pair<Long, Long>? = null
+
+    private var voiceAvailable by mutableStateOf(false)
+    val voiceEnabled: Boolean
+        get() = voiceAvailable && adminOrigin != null && pending == null && !storageFailed
+    val voiceTarget: VoiceTarget?
+        get() {
+            if (!voiceEnabled) return null
+            val displayed = mirror ?: return null
+            val week = displayed.week ?: return null
+            val frame = displayed.frameAt(elapsedTime())
+            return VoiceTarget(week.instance, frame.revision, week.revision, frame.current)
+        }
+
+    // Voice is an immediate action. Never journal, replay or retarget what was heard.
+    suspend fun voice(transcript: String, target: VoiceTarget?): String {
+        if (busy || target == null || target != voiceTarget) return "The clock changed. Please try again."
+        busy = true
+        try {
+            val commandId = UUID.randomUUID().toString()
+            return withContext(Dispatchers.IO) { api.voice(transcript, target, commandId) }
+                ?: "I couldn't confirm that. Check the clock."
+        } finally {
+            busy = false
+        }
+    }
 
     fun now(): Long = anchor?.let { (wall, elapsed) ->
         wall + (elapsedTime() - elapsed)
@@ -100,9 +129,16 @@ internal class PreviewSession(private val port: Int, directory: File, boot: Int 
             restored = true
             mirror = withContext(Dispatchers.IO) { cache.load(elapsedTime(), automaticWall()) }
         }
-        val update = withContext(Dispatchers.IO) { api.readOffline(elapsedTime) } ?: return
+        val poll = withContext(Dispatchers.IO) { api.poll(elapsedTime) }
+        if (poll == null) {
+            voiceAvailable = false
+            return
+        }
+        val update = poll.mirror
         val previous = mirror
         val fresh = previous?.acceptWeek(update) ?: update
+        voiceAvailable = poll.voiceEnabled && update.snapshot.revision == fresh.snapshot.revision &&
+            update.week?.revision == fresh.week?.revision
         mirror = fresh
         if (previous?.week != fresh.week || previous?.snapshot?.revision != fresh.snapshot.revision) {
             try {

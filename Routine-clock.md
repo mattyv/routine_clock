@@ -69,3 +69,11 @@ Start every behaviour change with a failing test or a failing Dafny obligation f
 | School exceptions | Prove a parent exception wins over an imported holiday within its interval. | Stub a calendar refresh, then exercise the real parser and database with a fixture. Track live feed validation separately. |
 
 Use deterministic substitutes only at unavailable boundaries. Keep the code being tested real. Check substitutes against the same contracts as their providers. Track verified properties, tests using doubles, live integrations and physical device results separately, with a reason and a rerun step for each blocked check.
+
+## Voice controls in 0.5
+
+A parent can enable voice and reconnect either provider from **Voice controls** on the private clock page. See the [matching server setup](https://github.com/mattyv/nas-search-mcp/blob/fc5e5e785033a9c4b3961915c819efdb2767e7d9/docs/clock-voice.md). Earlier servers leave the microphone hidden.
+
+Hold the microphone, grant permission on first use, then hold again. Wait for **Listening…**, speak naturally and release. Try “We need to get our shoes on and go in ten minutes”, “How much longer?”, “Five more minutes please” or “Stop the timer”. The clock shows a reply and can read it aloud with sound enabled. Voice only works online. Android may use a network speech service. Anyone using a paired tablet can control quick timers while voice is enabled.
+
+The microphone and transport examples initially failed on missing hold behavior, stale requests and unavailable provider handling. Releasing before readiness and granting permission required additional regression cases. Run `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease`. The 125 checks passed with generated clock rules and a disposable real server using simulated providers. The emulator exercised the gesture with simulated recognition. Check English recognition, permission denial and spoken feedback on each physical tablet after deployment.

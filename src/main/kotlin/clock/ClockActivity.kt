@@ -1,5 +1,7 @@
 package clock.probe
 
+import android.Manifest
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +15,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -53,6 +56,12 @@ class ClockActivity : ComponentActivity() {
     private var adminOpen by mutableStateOf(false)
     private var unlocked by mutableStateOf(false)
     private var failed by mutableStateOf(false)
+    private var focused by mutableStateOf(false)
+    private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        reveal()
+        val hint = if (granted) "Hold the microphone again to speak." else "Allow microphone access to use voice timers."
+        Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
+    }
     private val boot by lazy { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1) }
     private val wake = Runnable { refresh() }
     private val relock = Runnable { closePanel() }
@@ -90,8 +99,15 @@ class ClockActivity : ComponentActivity() {
                     onSound = ::setSound, close = ::closePanel)
             } else if (remote != null) {
                 val silent = quiet(preferences.options, now)
-                ChildDisplay(Session(), now, revealUntil, ::reveal, ::askForPin,
-                    remote.childClock()?.countdownAt(now.elapsed, silent), linkedFinish?.name, ringUntil)
+                val countdown = remote.childClock()?.countdownAt(now.elapsed, silent)
+                val shown = countdown != null || linkedFinish != null || now.elapsed < revealUntil
+                Box(Modifier.fillMaxSize()) {
+                    ChildDisplay(Session(), now, revealUntil, ::reveal, ::askForPin,
+                        countdown, linkedFinish?.name, ringUntil)
+                    if (showVoice(remote.voiceEnabled, shown, focused, silent)) {
+                        VoiceButton(remote, preferences.options.sound, ::reveal, ::askForMicrophone)
+                    }
+                }
             } else if (unlocked) {
                 ParentPanel(preferences, now, failed, ::submit, ::adjust, ::configure,
                     ::closePanel, { changeParentPin(this) }, { finishAndRemoveTask() }, ::connect)
@@ -179,6 +195,7 @@ class ClockActivity : ComponentActivity() {
 
     // A rapid task switch may resume before Android ever calls onStop.
     override fun onPause() {
+        focused = false
         adminOpen = false
         unlocked = false
         revealUntil = 0
@@ -194,7 +211,23 @@ class ClockActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(focus: Boolean) {
         super.onWindowFocusChanged(focus)
+        focused = focus
         if (focus) immersive()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        focused = hasWindowFocus()
+    }
+
+    private fun askForMicrophone() {
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Use voice timers?")
+            .setMessage("Hold the microphone to speak. Android may send audio to its speech service. " +
+                "The clock sends the words to your NAS and its selected AI service.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Continue") { _, _ -> microphone.launch(Manifest.permission.RECORD_AUDIO) }
+            .show()
     }
 
     override fun onUserInteraction() {

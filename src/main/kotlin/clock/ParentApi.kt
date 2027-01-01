@@ -9,6 +9,9 @@ import java.net.URI
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
+// The capability belongs to a live response only. Never save it with the cached week.
+internal data class OfflinePoll(val mirror: Mirror, val voiceEnabled: Boolean)
+
 internal class ParentApi private constructor(
     private val readToken: String,
     private val commandToken: String,
@@ -20,6 +23,9 @@ internal class ParentApi private constructor(
     })
 
     companion object {
+        private const val VOICE_TIMEOUT_MS = 14_000
+        private const val MAX_TRANSCRIPT = 240
+        private const val MAX_REPLY = 200
         private val token = Regex("[A-Za-z0-9_-]{32,128}")
 
         fun https(
@@ -46,12 +52,27 @@ internal class ParentApi private constructor(
     fun downloadUpdate(update: TabletUpdate, directory: File): File =
         fetchUpdateFile(open, readToken, update, directory)
 
-    fun display() = previewRequest(open, "display", readToken, decode = ::decodePreview)
+    fun display() = previewRequest(open, "display", readToken) { json, _ -> decodePreview(json) }
 
-    fun readOffline(elapsedTime: () -> Long) =
-        previewRequest(open, "offline", readToken, limit = WEEK_BYTES) { decodeOffline(it, elapsedTime()) }
+    fun readOffline(elapsedTime: () -> Long) = poll(elapsedTime)?.mirror
 
-    fun review(): Review? = previewRequest(open, "review", commandToken) { json ->
+    fun poll(elapsedTime: () -> Long) =
+        previewRequest(open, "offline", readToken, limit = WEEK_BYTES) { json, response ->
+            OfflinePoll(decodeOffline(json, elapsedTime()), response.getHeaderField("X-Clock-Voice") == "enabled")
+        }
+
+    fun voice(text: String, target: VoiceTarget, commandId: String): String? {
+        if (text.isBlank() || text.codePointCount(0, text.length) > MAX_TRANSCRIPT) return null
+        val request = JSONObject().put("instance", target.instance).put("expectedRevision", target.revision)
+            .put("text", text).put("commandId", commandId)
+        return previewRequest(open, "voice", commandToken, request, readTimeoutMs = VOICE_TIMEOUT_MS) { json, _ ->
+            val reply = json.get("reply")
+            require(reply is String && reply.isNotBlank() && reply.codePointCount(0, reply.length) <= MAX_REPLY)
+            reply
+        }
+    }
+
+    fun review(): Review? = previewRequest(open, "review", commandToken) { json, _ ->
         val current = json.optJSONObject("current")
         val step = current?.let { DisplayStep(it.label("name"), it.getLong("endsMs")) }
         Review(json.getString("instance"), json.getLong("revision"), json.getLong("nowMs"),
@@ -62,7 +83,7 @@ internal class ParentApi private constructor(
         val request = JSONObject().put("version", 1).put("instance", edit.instance)
             .put("id", edit.id).put("expected", edit.expected).put("choice", edit.choice)
             .put("name", edit.name).put("deadlineMs", edit.deadline)
-        return previewRequest(open, "commands", commandToken, request) { json ->
+        return previewRequest(open, "commands", commandToken, request) { json, _ ->
             Receipt(json.getString("status"), json.getLong("appliedRevision"))
         }
     }

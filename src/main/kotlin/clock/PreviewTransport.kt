@@ -15,7 +15,7 @@ internal fun readOffline(port: Int, elapsedTime: () -> Long) = ParentApi(port).r
 // HTTP boundary shared by the loopback demo and authenticated HTTPS connections.
 internal fun <T> previewRequest(
     open: (String) -> HttpURLConnection, endpoint: String, token: String, request: JSONObject? = null,
-    limit: Int = MAX_BYTES, decode: (JSONObject) -> T
+    limit: Int = MAX_BYTES, readTimeoutMs: Int = 1500, decode: (JSONObject, HttpURLConnection) -> T
 ): T? {
     val connection = try {
         open(endpoint)
@@ -26,7 +26,7 @@ internal fun <T> previewRequest(
         connection.instanceFollowRedirects = false
         connection.useCaches = false
         connection.connectTimeout = 1500
-        connection.readTimeout = 1500
+        connection.readTimeout = readTimeoutMs
         connection.setRequestProperty("Authorization", "Bearer $token")
         connection.setRequestProperty("Connection", "close")
         if (request != null) {
@@ -41,7 +41,7 @@ internal fun <T> previewRequest(
         val bytes = connection.inputStream.use { it.readBounded(limit) } ?: return null
         val json = JSONObject(String(bytes, Charsets.UTF_8))
         require(json.getInt("version") == 1)
-        decode(json)
+        decode(json, connection)
     } catch (_: IOException) {
         null
     } catch (_: org.json.JSONException) {
