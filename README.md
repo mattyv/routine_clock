@@ -14,7 +14,7 @@ For hands-free updates on dedicated Android 12 or later tablets, install build 4
 
 Automatic installation waits for an idle clock with a current NAS schedule and no pending changes. It skips the first minute after boot, warnings, active timers and parent interactions. The clock tries once per newer signed build. If Android needs confirmation, use **Update clock**.
 
-After publishing to GitHub, run `python3 -B tools/publish_tablet_update.py --origin "$ROUTINE_CLOCK_ORIGIN"` on the signing Mac with the parent Tailscale HTTPS origin. The helper verifies the private release and mirrors it to the NAS. Tablets check the digest, package, version and signing identity before handing the file to Android.
+After publishing to GitHub, run `python3 -B tools/publish_tablet_update.py --origin "$ROUTINE_CLOCK_ORIGIN"` on the signing Mac with the parent Tailscale HTTPS origin. The helper verifies the signed release and mirrors it to the NAS. Tablets check the digest, package, version and signing identity before handing the file to Android.
 
 ### Update checks
 
@@ -25,9 +25,9 @@ After publishing to GitHub, run `python3 -B tools/publish_tablet_update.py --ori
 
 ## Update a tablet from GitHub
 
-Open the [latest private release](https://github.com/mattyv/routine_clock/releases/latest) in a browser signed into GitHub with repository access. Download **RoutineClock-release.apk** under Assets, open the download and choose **Update**. If Android asks, temporarily allow installs from that browser and switch the permission off afterwards. If Android rejects the update, keep the existing app installed to preserve pairing and settings. Sign out of GitHub on shared tablets.
+Open the [latest public release](https://github.com/mattyv/routine_clock/releases/latest) in a browser. Download **RoutineClock-release.apk** under Assets, open the download and choose **Update**. If Android asks, temporarily allow installs from that browser and switch the permission off afterwards. If Android rejects the update, keep the existing app installed to preserve pairing and settings.
 
-For another release, increase the version code and version name in `build.gradle`, push to main and check CI. From a clean checkout on the original signing Mac run `tools/release-tablets.sh "What changed"`. This runs the local checks and publishes one APK to the private repository. The latest download link stays the same. Automatic installation requires the parent opt-in above.
+For another release, increase the version code and version name in `build.gradle`, push to main and check CI. From a clean checkout on the original signing Mac run `tools/release-tablets.sh "What changed"`. This runs the local checks and publishes one signed APK to the public repository. The latest download link stays the same. Automatic installation requires the parent opt-in above.
 
 Keep the original Android debug keystore private and backed up. These household builds use that existing identity for compatibility. GitHub runners use different keys. Never upload the keystore. The release check pins the tablet certificate, rejects debuggable packages and requires a higher version code.
 
@@ -271,3 +271,10 @@ The paired emulator form initially lacked all seven duration buttons. After shar
 - `./gradlew testDebugUnitTest --tests '*UpdateCheckTest'` first rejected the eligible case. The Home and post-boot checks then failed when the respective guards were missing. Tests now cover consent, permission, Home selection, uptime, mismatched snapshots, pending changes, active steps, warnings and repeated attempts.
 - An Android 15 emulator with a temporary debug build and loopback update server requested confirmation immediately after boot. A later install succeeded but returned to the launcher. With Routine Clock selected and active as Home, the unattended install of the signed release finished with build 4 and ClockActivity in the foreground. A separate release-to-release emulator test preserved the parent PIN. Repeat the unattended check on each physical tablet with the next signed release.
 - The live private Google connection passed a timed import, a 15-minute move and an explicit cancellation with manual refresh. The label stayed separate from the source title. The temporary event and planner copy were removed. Automatic polling and overnight operation remain pilot checks.
+
+
+### Release distribution
+
+Build 4 and later signed packages are public on GitHub. Access to the household service still requires separate authorization. Never put a pairing string, account data or signing key in the release. The GitHub and private NAS downloads of build 4 matched byte for byte.
+
+The previous publication guard stopped at the public repository. Both visibility cases initially failed in `python3 -B -m unittest discover -s tools -p test_release.py`. With the guard updated, the test repository reaches build checks only for public visibility. These tests replace Git and GitHub commands with local fixtures and stop before publication.

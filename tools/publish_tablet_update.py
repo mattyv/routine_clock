@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mirror the latest private tablet release to the NAS."""
+"""Mirror the latest signed tablet release to the NAS."""
 import argparse
 import hashlib
 import http.client

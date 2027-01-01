@@ -11,8 +11,8 @@ notes="${1:?Provide release notes as one quoted argument}"
 check_source() {
     [[ -z "$(git status --porcelain)" && "$(git rev-parse HEAD)" == "$head" ]] ||
         { echo "Use a clean checkout" >&2; exit 1; }
-    [[ "$(gh repo view "$repo" --json visibility --jq .visibility)" == PRIVATE ]] ||
-        { echo "Expected a private repository" >&2; exit 1; }
+    [[ "$(gh repo view "$repo" --json visibility --jq .visibility)" == PUBLIC ]] ||
+        { echo "Expected the public Routine Clock repository" >&2; exit 1; }
     [[ "$(gh api "repos/$repo/commits/main" --jq .sha)" == "$head" ]] ||
         { echo "Release must match GitHub main" >&2; exit 1; }
 }
