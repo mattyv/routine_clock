@@ -4,14 +4,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
@@ -160,9 +158,7 @@ private fun NewTimer(now: Long, submit: (Plan) -> Unit) {
         }
         return
     }
-    OutlinedTextField(minutes, { if (it.length <= 4 && it.all(Char::isDigit)) minutes = it },
-        label = { Text("Minutes") }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+    DurationEditor(minutes) { minutes = it }
     val duration = minutes.toIntOrNull()
     Button({ submit(Plan(name.trim(), duration = requireNotNull(duration) * MINUTE)) },
         enabled = name.isNotBlank() && duration != null && duration in 1..1440) { Text("Review timer") }

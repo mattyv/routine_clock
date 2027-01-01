@@ -220,7 +220,7 @@ private fun TimerForm(prefs: Preferences, now: Moment, save: (String, Int) -> Un
 }
 
 @Composable
-private fun DurationEditor(minutes: String, set: (String) -> Unit) {
+internal fun DurationEditor(minutes: String, set: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         durations.forEach { n -> FilterChip(minutes == n.toString(), { set(n.toString()) }, label = { Text("$n") }) }
     }

@@ -246,3 +246,17 @@ The tablet retains completed steps it saw earlier in the same plan. A newly link
 ### Distinguishing the warning from an active timer
 
 `./gradlew testDebugUnitTest --tests '*ClockFaceTest'` failed when the warning still displayed 10 or 7 minutes until start. The new warning shows a fixed start time, including across midnight. `./gradlew testDebugUnitTest lintDebug` passed 102 tests with no lint errors. In the debug emulator, the morning reference at minute 30 showed **Starts at 7:36** and at minute 36 showed **2 minutes left**.
+
+## Build 4 and household pilot
+
+Both parent panels offer Shower, Reading and Playtime alongside the original quick timers. Paired tablets use the same 5, 10, 15, 20, 30, 45 and 60 minute choices as local timers. Custom minutes and Leave home deadlines remain available.
+
+The paired emulator form initially lacked all seven duration buttons. After sharing the duration editor, a disposable Android 15 emulator running the disconnected debug mirror accepted Shower and 10, then asked “Start Shower for 10 minutes?” before submission. The preset parity test in `./gradlew testDebugUnitTest --tests '*ActivityIconTest'` initially failed. `./check.sh lintDebug` then passed. These checks did not change any household timer.
+
+### Live checks
+
+- The private NAS accepted both official date imports. Existing rules retain their own skip settings.
+- Install build 4 from **Parent controls → Check for updates → Update clock** on both build 3 tablets. After reopening, verify the build number, pairing and identical next routine. Keep each existing installation.
+- Connect the dedicated Google calendar, select one timed event with a child-friendly label and check its start and finish on the planner and both tablets. Verify changes on an occurrence explicitly marked to follow.
+- During the two-week trial check the silent warning, start and finish tones, quiet hours, brightness, charging and offline recovery on both devices. Test a school-day exception during an actual school week.
+- Kiosk provisioning, battery protection and automatic startup after a physical reboot remain separate hardware tasks. The parent PIN guards app controls only.
