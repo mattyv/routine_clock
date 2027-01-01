@@ -87,3 +87,11 @@ Show the installed version and build below the Parent controls heading in local 
 Allow 50 seconds for a tablet to read a voice reply. This gives the NAS time for two 22-second attempts and leaves room for the network. Keep the connection timeout and normal refresh timeout at 1.5 seconds. A short reply still appears as soon as it arrives.
 
 Run `./gradlew --offline testDebugUnitTest --tests clock.probe.VoiceTransportTest`. The new HTTPS test first observed 14,000 ms where 50,000 ms was expected. All five transport tests then passed against a disposable HTTPS endpoint. The test inspects the configured timeouts without delaying the reply. Run `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` for the full suite and `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 6` to verify build 7. Check a slow voice request on a paired tablet after rollout.
+
+## Spoken confirmations in 0.8
+
+Use installed offline English voices identified by either en or eng. Keep the preference for the tablet locale and skip voices flagged as not installed. Preserve the sound switch and quiet hours.
+
+On a Galaxy Tab S6, the original filter found no English voices because Samsung returned eng_GBR_default. A temporary offline synthesis check with the revised filter found four and generated a sample with en-GB-default. The diagnostic was removed. This check did not measure audible playback.
+
+Run `./gradlew --offline testDebugUnitTest --tests clock.probe.VoiceHoldTest`. The Samsung locale assertion initially failed. After the fix, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed all 127 tests and both builds. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 7` accepted build 8. The Samsung installed the signed update in place, retained the self-installer and connected to its speech engine. For an audible check, hold the microphone and ask how much time remains.

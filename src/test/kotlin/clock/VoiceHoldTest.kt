@@ -1,10 +1,19 @@
 package clock.probe
 
 import java.io.File
+import java.util.Locale
 import org.junit.Assert.*
 import org.junit.Test
 
 class VoiceHoldTest {
+    @Test fun acceptsInstalledEnglishVoicesIncludingSamsungThreeLetterLocales() {
+        assertTrue(isReplyVoice(Locale("eng", "GBR", "default"), false, emptySet()))
+        assertTrue(isReplyVoice(Locale("en", "AU"), false, emptySet()))
+        assertFalse(isReplyVoice(Locale.FRENCH, false, emptySet()))
+        assertFalse(isReplyVoice(Locale.US, true, emptySet()))
+        assertFalse(isReplyVoice(Locale.US, false, setOf("notInstalled")))
+    }
+
     private val requests = mutableListOf<String>()
     private val mic = FakeMic()
     private val hold = VoiceHold { mic }

@@ -68,7 +68,7 @@ internal class TabletSpeaker(context: Context) {
         val tts = engine ?: return
         if (!ready) return
         runCatching {
-            val voices = tts.voices.filter { it.locale.language == "en" && !it.isNetworkConnectionRequired }
+            val voices = tts.voices.filter { isReplyVoice(it.locale, it.isNetworkConnectionRequired, it.features) }
             val selected = voices.firstOrNull { it.locale == Locale.getDefault() } ?: voices.firstOrNull() ?: return
             if (tts.setVoice(selected) == TextToSpeech.SUCCESS) {
                 tts.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "clock-reply")
@@ -82,3 +82,7 @@ internal class TabletSpeaker(context: Context) {
         runCatching { engine?.shutdown() }
     }
 }
+
+internal fun isReplyVoice(locale: Locale, networkRequired: Boolean, features: Set<String>) =
+    !networkRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in features &&
+        (locale.language == "en" || locale.language == "eng")
