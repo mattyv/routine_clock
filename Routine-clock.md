@@ -95,3 +95,11 @@ Use installed offline English voices identified by either en or eng. Keep the pr
 On a Galaxy Tab S6, the original filter found no English voices because Samsung returned eng_GBR_default. A temporary offline synthesis check with the revised filter found four and generated a sample with en-GB-default. The diagnostic was removed. This check did not measure audible playback.
 
 Run `./gradlew --offline testDebugUnitTest --tests clock.probe.VoiceHoldTest`. The Samsung locale assertion initially failed. After the fix, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed all 127 tests and both builds. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 7` accepted build 8. The Samsung installed the signed update in place, retained the self-installer and connected to its speech engine. For an audible check, hold the microphone and ask how much time remains.
+
+## Leaving tune in 0.9
+
+In Parent controls, enable **Sound on this tablet** and **Leaving tune on this tablet** on the one device that should play music. Each tablet saves its own choice. The tune starts off on every tablet. Enabling it on two devices lets both play.
+
+A leaving or shoes activity replaces its usual start beep with a short bell melody generated on that device. Four endings rotate during the session. Regular finish chimes, quiet hours, warnings, spoken confirmations and other activities keep their existing rules.
+
+All three initial examples in `./gradlew --offline testDebugUnitTest --tests clock.probe.LeavingTuneTest` failed for missing persistence, start identification and generated samples. The full `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` run passed with two more cases for version 1 settings and activity selection. The signed release passed `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 8`. Audible playback on a physical device requires enabling the switch there and starting a leaving timer.

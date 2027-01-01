@@ -41,7 +41,7 @@ class ClockStore(context: Context) {
 }
 
 // The private snapshot is versioned independently of the future NAS transport.
-private const val VERSION = 1
+private const val VERSION = 2
 private const val LIMIT = 256
 
 internal fun encode(value: Preferences): ByteArray {
@@ -54,6 +54,7 @@ internal fun encode(value: Preferences): ByteArray {
             out.writeInt(quietEnd)
             out.writeBoolean(sound)
             out.writeInt(brightness)
+            out.writeBoolean(leavingTune)
         }
         out.writeInt(value.recent.size)
         value.recent.forEach(out::writeUTF)
@@ -64,9 +65,11 @@ internal fun encode(value: Preferences): ByteArray {
 }
 
 internal fun decode(bytes: ByteArray) = DataInputStream(bytes.inputStream()).use { input ->
-    if (input.readInt() != VERSION) throw IOException("Unknown timer format")
+    val version = input.readInt()
+    if (version !in 1..VERSION) throw IOException("Unknown timer format")
     val session = input.readSession()
-    val options = Options(input.readInt(), input.readInt(), input.readBoolean(), input.readInt())
+    val options = Options(input.readInt(), input.readInt(), input.readBoolean(), input.readInt(),
+        leavingTune = version >= 2 && input.readBoolean())
     val recent = List(input.count()) { input.readUTF() }
     val defaults = List(input.count()) { input.readUTF() to input.readInt() }.toMap()
     if (input.available() != 0) throw IOException("Extra timer data")

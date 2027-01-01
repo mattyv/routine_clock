@@ -35,7 +35,8 @@ private fun reviewLabel(plan: Plan): String {
 
 @Composable
 internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, admin: (() -> Unit)? = null,
-                       updates: TabletUpdates?, sound: Boolean = false, onSound: ((Boolean) -> Unit)? = null, close: () -> Unit) {
+                       updates: TabletUpdates?, sound: Boolean = false, onSound: ((Boolean) -> Unit)? = null,
+                       leavingTune: Boolean = false, onTune: ((Boolean) -> Unit)? = null, close: () -> Unit) {
     val whenOpened = remember { session.applied }
     LaunchedEffect(session.applied) {
         if (session.applied != whenOpened) close()
@@ -67,6 +68,17 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, ad
                                     Text("Chimes and spoken replies · Silent during quiet hours", color = muted)
                                 }
                                 Switch(checked = sound, onCheckedChange = null)
+                            }
+                        }
+                        if (onTune != null) {
+                            Row(Modifier.toggleable(value = leavingTune, enabled = sound, role = Role.Switch, onValueChange = onTune),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Leaving tune on this tablet", fontSize = 20.sp)
+                                    Text(if (sound) "Plays instead of the start chime for leaving and shoes."
+                                        else "Turn on sound to use the tune.", color = muted)
+                                }
+                                Switch(checked = leavingTune, enabled = sound, onCheckedChange = null)
                             }
                         }
                         if (admin != null) Button(onClick = admin) { Text("Open admin page") }

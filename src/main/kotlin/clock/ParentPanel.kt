@@ -264,6 +264,11 @@ private fun SettingsPanel(initial: Options, changePin: () -> Unit, exit: () -> U
             Spacer(Modifier.width(14.dp))
             Text("Chime when timers start and finish")
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(options.leavingTune, { options = options.copy(leavingTune = it) }, enabled = options.sound)
+            Spacer(Modifier.width(14.dp))
+            Text("Leaving tune on this tablet")
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button({ save(options) }) { Text("Save settings") }
             OutlinedButton(changePin) { Text("Change PIN") }
