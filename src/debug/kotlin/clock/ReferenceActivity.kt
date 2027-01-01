@@ -28,7 +28,10 @@ class ReferenceActivity : ComponentActivity() {
         val leaving = intent.getBooleanExtra("leaving", false)
         val minute = intent.getIntExtra("morning", -1)
         setContent {
-            if (intent.getBooleanExtra("voice", false)) {
+            if (intent.getBooleanExtra("parent", false)) {
+                val session = remember { PreviewSession(1, cacheDir) }
+                EditPanel(session, updates = null, close = {})
+            } else if (intent.getBooleanExtra("voice", false)) {
                 Box {
                     ClockFace(LocalTime.of(7,10), "Get dressed", "Breakfast", 15 * MINUTE, false, false)
                     val hold = remember { VoiceHold { ReferenceMic() } }

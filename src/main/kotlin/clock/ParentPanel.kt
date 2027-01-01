@@ -47,6 +47,15 @@ private fun Change.reason() = when (message) {
 }
 
 @Composable
+internal fun ParentHeading() {
+    Column {
+        Text("Parent controls", fontSize = 30.sp, fontWeight = FontWeight.Medium)
+        Text("Version ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}",
+            color = grey, fontSize = 14.sp)
+    }
+}
+
+@Composable
 internal fun ParentPanel(
     preferences: Preferences, now: Moment, failed: Boolean,
     submit: (Plan, Long, Choice) -> Change,
@@ -63,7 +72,7 @@ internal fun ParentPanel(
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 38.dp, vertical = 20.dp).imePadding()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Parent controls", fontSize = 30.sp, fontWeight = FontWeight.Medium)
+                    ParentHeading()
                     Spacer(Modifier.weight(1f))
                     Text("Local only · Remote state unknown", color = grey)
                     Spacer(Modifier.width(18.dp))

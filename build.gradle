@@ -6,12 +6,15 @@ plugins {
 android {
     namespace = 'clock.probe'
     compileSdk = 36
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     defaultConfig {
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
-        versionName = '0.5'
+        versionCode = 6
+        versionName = '0.6'
     }
     buildTypes {
         release {

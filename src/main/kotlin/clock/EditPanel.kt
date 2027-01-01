@@ -48,7 +48,7 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, ad
             Column(Modifier.padding(36.dp).imePadding().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Parent controls", fontSize = 31.sp)
+                    ParentHeading()
                     Spacer(Modifier.weight(1f))
                     Text(if (session.online) "Connected" else "Offline · Remote state unknown",
                         color = if (session.online) accent else Color(0xffffc58d))

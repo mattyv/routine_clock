@@ -79,6 +79,12 @@ show_reference() {
         # Keep first-use Android navigation tips off the disposable runner's preview.
         tablet shell settings put secure immersive_mode_confirmations confirmed
     fi
+    local version_name version_code
+    version_name=$(sed -n "s/.*versionName = '\([^']*\)'.*/\1/p" build.gradle)
+    version_code=$(sed -n 's/.*versionCode = //p' build.gradle)
+    tablet shell am start -W -S -n clock.probe/.ReferenceActivity --ez parent true
+    wait_for_screen parent 'text="Parent controls"'
+    wait_for_screen version "Version $version_name · Build $version_code"
     tablet shell am start -W -S -n clock.probe/.ReferenceActivity --ez finished true
     wait_for_screen finish 'content-desc="7:25, Breakfast, All done"'
     tablet exec-out screencap -p > build/finish.png
