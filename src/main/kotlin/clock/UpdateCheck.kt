@@ -56,3 +56,13 @@ private fun File.digest(): String {
     }
     return digest.digest().toHex()
 }
+
+internal fun allowAutomaticInstall(home: Boolean, uptime: Long, enabled: Boolean, permitted: Boolean, idleScreen: Boolean,
+    version: Int, attempted: Int, mirror: Mirror?, elapsed: Long, pending: Boolean, review: Review?): Boolean {
+    if (!home || uptime < MINUTE) return false
+    if (!enabled || !permitted || !idleScreen || version <= attempted) return false
+    val week = mirror?.week ?: return false
+    if (review == null || review.instance != week.instance || review.revision != mirror.snapshot.revision) return false
+    if (review.now >= week.until || mirror.snapshot.current != null) return false
+    return canInstallUpdate(true, pending, review, mirror.countdownAt(elapsed))
+}

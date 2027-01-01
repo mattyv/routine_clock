@@ -72,7 +72,11 @@ class ClockActivity : ComponentActivity() {
             val remote = linked
             val updates = remember(remote) {
                 remote?.takeIf { it.adminOrigin != null }?.let { session ->
-                    TabletUpdates(this, session) { unlocked && !adminOpen && linked === session && hasWindowFocus() }
+                    TabletUpdates(this, session, idleScreen = {
+                        val elapsed = SystemClock.elapsedRealtime()
+                        linked === session && !unlocked && !adminOpen && hasWindowFocus() &&
+                            elapsed >= revealUntil && elapsed >= ringUntil && linkedFinish == null
+                    }) { unlocked && !adminOpen && linked === session && hasWindowFocus() }
                 }
             }
             LaunchedEffect(updates) {

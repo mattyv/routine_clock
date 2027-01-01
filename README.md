@@ -6,9 +6,13 @@ Use a preset, custom duration, fixed end time or untimed activity. Starting anot
 
 ## Private tablet updates
 
-Install build 3 once over USB, from GitHub or from `/tablet-update` in an authorized parent browser on the private clock site. Keep the existing installation and pairing.
+Install the latest build once over USB, from GitHub or from `/tablet-update` in an authorized parent browser on the private clock site. Keep the existing installation and pairing.
 
-Paired tablets check on launch, on returning to the clock and every six hours while open. A newer signed release downloads automatically. Unlock **Parent controls** and choose **Update clock** while idle. If Android prompts for permission, allow installs from Routine Clock, return, unlock and tap **Update clock** again. Confirm in Android and reopen the app. **Check for updates** requests an immediate check. No GitHub account is needed on the tablet.
+Paired tablets check on launch, on returning to the clock and every 15 minutes while open (six hours on build 3). A newer signed release downloads automatically. Unlock **Parent controls** and choose **Update clock** while idle. If Android prompts for permission, allow installs from Routine Clock, return, unlock and tap **Update clock** again. Confirm in Android and reopen the app. **Check for updates** requests an immediate check. No GitHub account is needed on the tablet.
+
+For hands-free updates on dedicated Android 12 or later tablets, install build 4 once using the steps above. In **Parent controls**, enable **Install updates automatically**. Allow installs from Routine Clock if asked. Return to Parent controls, select **Choose Home app** and pick **Routine Clock**. Press Home to check that it opens the clock. To undo, switch off automatic updates and choose the original launcher from Android’s default apps. Home mode does not lock other apps or bypass the system lock screen.
+
+Automatic installation waits for an idle clock with a current NAS schedule and no pending changes. It skips the first minute after boot, warnings, active timers and parent interactions. The clock tries once per newer signed build. If Android needs confirmation, use **Update clock**.
 
 After publishing to GitHub, run `python3 -B tools/publish_tablet_update.py --origin "$ROUTINE_CLOCK_ORIGIN"` on the signing Mac with the parent Tailscale HTTPS origin. The helper verifies the private release and mirrors it to the NAS. Tablets check the digest, package, version and signing identity before handing the file to Android.
 
@@ -23,7 +27,7 @@ After publishing to GitHub, run `python3 -B tools/publish_tablet_update.py --ori
 
 Open the [latest private release](https://github.com/mattyv/routine_clock/releases/latest) in a browser signed into GitHub with repository access. Download **RoutineClock-release.apk** under Assets, open the download and choose **Update**. If Android asks, temporarily allow installs from that browser and switch the permission off afterwards. If Android rejects the update, keep the existing app installed to preserve pairing and settings. Sign out of GitHub on shared tablets.
 
-For another release, increase the version code and version name in `build.gradle`, push to main and check CI. From a clean checkout on the original signing Mac run `tools/release-tablets.sh "What changed"`. This runs the local checks and publishes one APK to the private repository. The latest download link stays the same. The tablets install only when you choose to update.
+For another release, increase the version code and version name in `build.gradle`, push to main and check CI. From a clean checkout on the original signing Mac run `tools/release-tablets.sh "What changed"`. This runs the local checks and publishes one APK to the private repository. The latest download link stays the same. Automatic installation requires the parent opt-in above.
 
 Keep the original Android debug keystore private and backed up. These household builds use that existing identity for compatibility. GitHub runners use different keys. Never upload the keystore. The release check pins the tablet certificate, rejects debuggable packages and requires a higher version code.
 
@@ -260,3 +264,10 @@ The paired emulator form initially lacked all seven duration buttons. After shar
 - Connect the dedicated Google calendar, select one timed event with a child-friendly label and check its start and finish on the planner and both tablets. Verify changes on an occurrence explicitly marked to follow.
 - During the two-week trial check the silent warning, start and finish tones, quiet hours, brightness, charging and offline recovery on both devices. Test a school-day exception during an actual school week.
 - Kiosk provisioning, battery protection and automatic startup after a physical reboot remain separate hardware tasks. The parent PIN guards app controls only.
+
+
+### Automatic installation checks
+
+- `./gradlew testDebugUnitTest --tests '*UpdateCheckTest'` first rejected the eligible case. The Home and post-boot checks then failed when the respective guards were missing. Tests now cover consent, permission, Home selection, uptime, mismatched snapshots, pending changes, active steps, warnings and repeated attempts.
+- An Android 15 emulator with a temporary debug build and loopback update server requested confirmation immediately after boot. A later install succeeded but returned to the launcher. With Routine Clock selected and active as Home, the unattended install of the signed release finished with build 4 and ClockActivity in the foreground. A separate release-to-release emulator test preserved the parent PIN. Repeat the unattended check on each physical tablet with the next signed release.
+- The live private Google connection passed a timed import, a 15-minute move and an explicit cancellation with manual refresh. The label stayed separate from the source title. The temporary event and planner copy were removed. Automatic polling and overnight operation remain pilot checks.
