@@ -65,6 +65,14 @@ class VoiceTransportTest {
         assertTrue("Different timer", requests.isEmpty())
     }
 
+    @Test fun onlyVoiceRepliesAllowTimeForBothProviders() = withTablet {
+        refresh(false)
+        assertEquals(1_500, lastConnection.readTimeout)
+        assertEquals("Ten minutes.", voice("Ten minutes for shoes", voiceTarget))
+        assertEquals(1_500, lastConnection.connectTimeout)
+        assertEquals(50_000, lastConnection.readTimeout)
+    }
+
     @Test fun submitsOnlyTheTranscriptAndReviewedTargetWithTheWriteToken() = withTablet {
         refresh(false)
         val text = "We're leaving in ten minutes!"
@@ -117,6 +125,7 @@ class VoiceTransportTest {
     @Volatile private var offlineStatus = 200
     @Volatile private var voiceStatus = 200
     @Volatile private var reply = """{"version":1,"reply":"Ten minutes."}"""
+    private lateinit var lastConnection: HttpsURLConnection
     private lateinit var session: () -> PreviewSession
 
     private fun withTablet(test: suspend PreviewSession.() -> Unit) {
@@ -144,7 +153,10 @@ class VoiceTransportTest {
         try {
             val origin = "https://127.0.0.1:${server.address.port}"
             val api = ParentApi.https(origin, read, write) {
-                (it.openConnection(Proxy.NO_PROXY) as HttpsURLConnection).apply { sslSocketFactory = tls.socketFactory }
+                (it.openConnection(Proxy.NO_PROXY) as HttpsURLConnection).apply {
+                    sslSocketFactory = tls.socketFactory
+                    lastConnection = this
+                }
             }
             session = { PreviewSession(0, folder.root, boot = 7, api = api, adminOrigin = origin) { elapsed } }
             runBlocking { session().test() }

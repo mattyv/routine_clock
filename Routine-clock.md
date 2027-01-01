@@ -81,3 +81,9 @@ The microphone and transport examples initially failed on missing hold behavior,
 ## Installed build
 
 Show the installed version and build below the Parent controls heading in local and paired modes, including when offline. Read both from the installed build so they remain independent of the update offered by the NAS. The emulator check in `./preview.sh` first found the heading but timed out waiting for the version. It then passed with the new heading on 0.5 (5) and again on 0.6 (6).
+
+## Voice replies in 0.7
+
+Allow 50 seconds for a tablet to read a voice reply. This gives the NAS time for two 22-second attempts and leaves room for the network. Keep the connection timeout and normal refresh timeout at 1.5 seconds. A short reply still appears as soon as it arrives.
+
+Run `./gradlew --offline testDebugUnitTest --tests clock.probe.VoiceTransportTest`. The new HTTPS test first observed 14,000 ms where 50,000 ms was expected. All five transport tests then passed against a disposable HTTPS endpoint. The test inspects the configured timeouts without delaying the reply. Run `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` for the full suite and `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 6` to verify build 7. Check a slow voice request on a paired tablet after rollout.

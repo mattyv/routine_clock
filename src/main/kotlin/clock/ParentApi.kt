@@ -23,7 +23,8 @@ internal class ParentApi private constructor(
     })
 
     companion object {
-        private const val VOICE_TIMEOUT_MS = 14_000
+        // Two 22-second NAS attempts plus transport overhead.
+        private const val VOICE_TIMEOUT_MS = 50_000
         private const val MAX_TRANSCRIPT = 240
         private const val MAX_REPLY = 200
         private val token = Regex("[A-Za-z0-9_-]{32,128}")

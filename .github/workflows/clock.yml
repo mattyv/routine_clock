@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: mattyv/nas-search-mcp
-          ref: 76fa5beccedd7bfe4b7414b275a5ae8a541858fe
+          ref: 432c2f2001e76ab9e89ca7cc8fc7c9e00a1c371a
           path: .tools/nas
           persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
