@@ -103,3 +103,9 @@ In Parent controls, enable **Sound on this tablet** and **Leaving tune on this t
 A leaving or shoes activity replaces its usual start beep with a short bell melody generated on that device. Four endings rotate during the session. Regular finish chimes, quiet hours, warnings, spoken confirmations and other activities keep their existing rules.
 
 All three initial examples in `./gradlew --offline testDebugUnitTest --tests clock.probe.LeavingTuneTest` failed for missing persistence, start identification and generated samples. The full `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` run passed with two more cases for version 1 settings and activity selection. The signed release passed `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 8`. Audible playback on a physical device requires enabling the switch there and starting a leaving timer.
+
+## Bedtime clothing in 0.10
+
+“Get dressed for bed” now uses the clothing icon. Bedtime keeps the ordinary chime when sound is enabled outside quiet hours.
+
+The calendar and routine example in `./gradlew testDebugUnitTest --tests clock.probe.ActivityIconTest` returned Other instead of Dress. After adding the label, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed and `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 9` accepted build 10.

@@ -5,7 +5,7 @@ internal enum class ActivityIcon {
 }
 
 internal fun activityIcon(name: String) = when (name.trim().lowercase()) {
-    "get dressed", "dress", "dressing" -> ActivityIcon.Dress
+    "get dressed", "get dressed for bed", "dress", "dressing" -> ActivityIcon.Dress
     "breakfast", "cereal" -> ActivityIcon.Cereal
     "brush teeth", "brushing", "teeth", "brush", "toothbrushing" -> ActivityIcon.Teeth
     "leave", "leaving", "leave home", "leaving home", "leave the house", "leaving the house",

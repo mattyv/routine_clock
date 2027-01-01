@@ -34,6 +34,7 @@ class ActivityIconTest {
             "Music" to ActivityIcon.Music, "Homework" to ActivityIcon.Homework,
             "Car ride" to ActivityIcon.Car, "Breakfast" to ActivityIcon.Cereal,
             "Teeth" to ActivityIcon.Teeth, "TV time" to ActivityIcon.Television,
+            "Get dressed for bed" to ActivityIcon.Dress,
             "Get dressed" to ActivityIcon.Dress, "School fundraiser" to ActivityIcon.Other
         )
         examples.forEach { (name, icon) -> assertEquals(name, icon, activityIcon(name)) }
