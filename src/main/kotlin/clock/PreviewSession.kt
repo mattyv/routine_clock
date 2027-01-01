@@ -10,7 +10,7 @@ import java.util.UUID
 
 internal class PreviewSession(private val port: Int, directory: File, boot: Int = -1,
     private val automaticWall: () -> Long = { -1L },
-    private val api: ParentApi = ParentApi(port),
+    internal val api: ParentApi = ParentApi(port),
     cacheId: String = port.toString(),
     val adminOrigin: String? = null,
     private val wallTime: () -> Long = System::currentTimeMillis,

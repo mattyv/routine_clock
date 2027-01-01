@@ -37,7 +37,7 @@ private fun reviewLabel(plan: Plan): String {
 
 @Composable
 internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, admin: (() -> Unit)? = null,
-                       sound: Boolean = false, onSound: ((Boolean) -> Unit)? = null, close: () -> Unit) {
+                       updates: TabletUpdates?, sound: Boolean = false, onSound: ((Boolean) -> Unit)? = null, close: () -> Unit) {
     val whenOpened = remember { session.applied }
     LaunchedEffect(session.applied) {
         if (session.applied != whenOpened) close()
@@ -72,6 +72,7 @@ internal fun EditPanel(session: PreviewSession, unlink: (() -> Unit)? = null, ad
                             }
                         }
                         if (admin != null) Button(onClick = admin) { Text("Open admin page") }
+                        if (updates != null) TabletUpdateControls(updates)
                         if (unlink != null) DisconnectClock(session, unlink)
                         if (session.notice.isNotBlank()) Text(session.notice, color = accent)
                     }

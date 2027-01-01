@@ -4,6 +4,21 @@ The launcher opens a local tablet clock. Tap the idle black screen to see the ti
 
 Use a preset, custom duration, fixed end time or untimed activity. Starting another activity requires a choice to keep, replace or queue. Durations support pause and extension. A fixed end time stays fixed. Parent settings include brightness, quiet hours, PIN changes and exit. By default data stays on this tablet. The parent can opt into private NAS sync in Settings.
 
+## Private tablet updates
+
+Install build 3 once over USB, from GitHub or from `/tablet-update` in an authorized parent browser on the private clock site. Keep the existing installation and pairing.
+
+Paired tablets check on launch, on returning to the clock and every six hours while open. A newer signed release downloads automatically. Unlock **Parent controls** and choose **Update clock** while idle. If Android prompts for permission, allow installs from Routine Clock, return, unlock and tap **Update clock** again. Confirm in Android and reopen the app. **Check for updates** requests an immediate check. No GitHub account is needed on the tablet.
+
+After publishing to GitHub, run `python3 -B tools/publish_tablet_update.py --origin "$ROUTINE_CLOCK_ORIGIN"` on the signing Mac with the parent Tailscale HTTPS origin. The helper verifies the private release and mirrors it to the NAS. Tablets check the digest, package, version and signing identity before handing the file to Android.
+
+### Update checks
+
+- `./gradlew testDebugUnitTest --tests '*UpdateCheckTest'` initially rejected a valid release and idle installation. The checks now accept both and reject mismatched signers, changed packages, debug builds, downgrades and busy or locked sessions.
+- `./gradlew testDebugUnitTest --tests '*UpdateInboxTest'` initially failed to stage a valid download or reject tampering. The tests now pass. The HTTP adapter uses a loopback test server.
+- `python3 -B -m unittest discover -s tools` passed after the publisher initially failed eight assertions for origin, version, size and upload handling. These tests use external command and HTTPS doubles.
+- `./check.sh lintDebug` passed 108 tests and both builds. A disposable emulator running an instrumented build 2 with a loopback server downloaded the signed build 3, opened Android’s confirmation dialog and updated in place. A Galaxy Tab S6 accepted the same release over USB and its installed APK matched byte for byte.
+
 ## Update a tablet from GitHub
 
 Open the [latest private release](https://github.com/mattyv/routine_clock/releases/latest) in a browser signed into GitHub with repository access. Download **RoutineClock-release.apk** under Assets, open the download and choose **Update**. If Android asks, temporarily allow installs from that browser and switch the permission off afterwards. If Android rejects the update, keep the existing app installed to preserve pairing and settings. Sign out of GitHub on shared tablets.

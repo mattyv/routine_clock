@@ -77,7 +77,7 @@ class MirrorActivity : ComponentActivity() {
         val session = PreviewSession(port, noBackupFilesDir, boot, ::automaticWall)
         setContent {
             BackHandler(enabled = unlocked) { unlocked = false }
-            if (unlocked) EditPanel(session) { unlocked = false }
+            if (unlocked) EditPanel(session, updates = null) { unlocked = false }
             else MirrorFace(session.childClock(), ::openPanel)
         }
         lifecycleScope.launch {

@@ -70,11 +70,19 @@ class ClockActivity : ComponentActivity() {
         setContent {
             BackHandler { if (adminOpen) adminOpen = false else if (unlocked) closePanel() }
             val remote = linked
+            val updates = remember(remote) {
+                remote?.takeIf { it.adminOrigin != null }?.let { session ->
+                    TabletUpdates(this, session) { unlocked && !adminOpen && linked === session && hasWindowFocus() }
+                }
+            }
+            LaunchedEffect(updates) {
+                if (updates != null) repeatOnLifecycle(Lifecycle.State.STARTED) { updates.watch() }
+            }
             val destination = adminDestination(remote?.adminOrigin, unlocked, adminOpen)
             if (destination != null) {
                 AdminPage(destination) { adminOpen = false }
             } else if (remote != null && unlocked) {
-                EditPanel(remote, ::disconnect, { adminOpen = true }, sound = preferences.options.sound,
+                EditPanel(remote, ::disconnect, { adminOpen = true }, updates = updates, sound = preferences.options.sound,
                     onSound = ::setSound, close = ::closePanel)
             } else if (remote != null) {
                 val silent = quiet(preferences.options, now)

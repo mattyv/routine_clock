@@ -1,6 +1,7 @@
 package clock.probe
 
 import org.json.JSONObject
+import java.io.File
 
 import java.net.HttpURLConnection
 import java.net.Proxy
@@ -39,6 +40,11 @@ internal class ParentApi private constructor(
             return uri
         }
     }
+
+    fun updateInfo(): TabletUpdate? = fetchUpdateInfo(open, readToken)
+
+    fun downloadUpdate(update: TabletUpdate, directory: File): File =
+        fetchUpdateFile(open, readToken, update, directory)
 
     fun display() = previewRequest(open, "display", readToken, decode = ::decodePreview)
 
