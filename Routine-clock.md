@@ -72,7 +72,7 @@ Use deterministic substitutes only at unavailable boundaries. Keep the code bein
 
 ## Voice controls in 0.5
 
-A parent can enable voice and reconnect either provider from **Voice controls** on the private clock page. See the [matching server setup](https://github.com/mattyv/nas-search-mcp/blob/fc5e5e785033a9c4b3961915c819efdb2767e7d9/docs/clock-voice.md). Earlier servers leave the microphone hidden.
+A parent can enable voice and reconnect either provider from **Voice controls** on the private clock page. See the [matching server setup](https://github.com/mattyv/nas-search-mcp/blob/76fa5beccedd7bfe4b7414b275a5ae8a541858fe/docs/clock-voice.md). Earlier servers leave the microphone hidden.
 
 Hold the microphone, grant permission on first use, then hold again. Wait for **Listening…**, speak naturally and release. Try “We need to get our shoes on and go in ten minutes”, “How much longer?”, “Five more minutes please” or “Stop the timer”. The clock shows a reply and can read it aloud with sound enabled. Voice only works online. Android may use a network speech service. Anyone using a paired tablet can control quick timers while voice is enabled.
 
