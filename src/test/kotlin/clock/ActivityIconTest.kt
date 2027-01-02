@@ -23,6 +23,17 @@ class ActivityIconTest {
         }
     }
 
+    @Test fun findTheFirstActivityInACombinedLabel() {
+        assertEquals(ActivityIcon.Shoes, activityIcon("leave house and do a dance"))
+        assertEquals(ActivityIcon.Shoes, activityIcon("Please LEAVE the house after breakfast"))
+        assertEquals(ActivityIcon.Teeth, activityIcon("Morning: brush teeth and get dressed"))
+        assertEquals(ActivityIcon.Dress, activityIcon("Now get dressed for bed, brush teeth"))
+        assertEquals(ActivityIcon.Television, activityIcon("Watch TV after dinner"))
+        assertEquals(ActivityIcon.Bed, activityIcon("Time for bed time"))
+        assertEquals(ActivityIcon.Book, activityIcon("Our bedtime story tonight"))
+        assertEquals(ActivityIcon.Other, activityIcon("Cartwheel and rehearsal"))
+    }
+
     @Test fun calendarAndRoutineNamesChooseTheSamePictures() {
         val examples = mapOf(
             " Leave home " to ActivityIcon.Shoes, "leaving the house" to ActivityIcon.Shoes,
@@ -33,9 +44,10 @@ class ActivityIconTest {
             "Dinner" to ActivityIcon.Meal, "Put on shoes" to ActivityIcon.Shoes,
             "Music" to ActivityIcon.Music, "Homework" to ActivityIcon.Homework,
             "Car ride" to ActivityIcon.Car, "Breakfast" to ActivityIcon.Cereal,
+            "Brush teeth, wash face" to ActivityIcon.Teeth,
             "Teeth" to ActivityIcon.Teeth, "TV time" to ActivityIcon.Television,
             "Get dressed for bed" to ActivityIcon.Dress,
-            "Get dressed" to ActivityIcon.Dress, "School fundraiser" to ActivityIcon.Other
+            "Get dressed" to ActivityIcon.Dress, "School fundraiser" to ActivityIcon.School
         )
         examples.forEach { (name, icon) -> assertEquals(name, icon, activityIcon(name)) }
     }
