@@ -135,3 +135,7 @@ All three cases in `./gradlew --offline testDebugUnitTest --tests clock.probe.So
 Show the icon for the first recognized activity in the label. Use the longest matching phrase at that position so “bedtime story” keeps its book. Match whole words across capitalization and punctuation. Keep the full label and the original schedule.
 
 In `./gradlew --offline testDebugUnitTest --tests clock.probe.ActivityIconTest`, a combined brushing label initially returned Other. After the narrow fix, the expanded examples for “leave house and do a dance” and “School fundraiser” still returned Other. All icon examples passed with whole-word matching. `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed 139 tests and both builds. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 13` accepted build 14. Check the toothbrush and shoes on the next combined activities after the tablets update.
+
+## Stories in 0.15
+
+“Stories” and “Bedtime stories” use the book illustration. The new example in `./gradlew --offline testDebugUnitTest --tests clock.probe.ActivityIconTest` initially returned Other for Stories. After adding the plural forms, all six icon tests passed. `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed 140 tests and both builds. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 14` accepted build 15. Check the book on a physical tablet at the next Stories step after installation.

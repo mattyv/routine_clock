@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ActivityIconTest {
+    @Test fun storiesUseTheBookIcon() {
+        assertEquals(ActivityIcon.Book, activityIcon("Stories"))
+        assertEquals(ActivityIcon.Book, activityIcon("Bedtime stories"))
+        assertEquals(ActivityIcon.Book, activityIcon("Time for STORIES!"))
+    }
+
     @Test fun pairedAndLocalTimersOfferTheSameActivitiesIncludingShower() {
         val paired = linkedTimers.map { it.first }
         assertTrue("Shower" in activities)

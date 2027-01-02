@@ -33,7 +33,7 @@ private fun phraseIcon(name: String) = when (name) {
     "shoes", "shoes on", "put on shoes", "put shoes on", "trainers" -> ActivityIcon.Shoes
     "swim", "swimming", "swim lesson", "swimming lesson", "swimming lessons", "swim class", "pool" -> ActivityIcon.Swim
     "bed", "bedtime", "bed time", "get ready for bed", "sleep", "nap", "lights out" -> ActivityIcon.Bed
-    "read", "reading", "story", "story time", "storytime", "bedtime story", "books" -> ActivityIcon.Book
+    "read", "reading", "story", "stories", "story time", "storytime", "bedtime story", "bedtime stories", "books" -> ActivityIcon.Book
     "play", "play time", "playtime", "free play", "toys", "blocks" -> ActivityIcon.Play
     "school", "school bag", "schoolbag", "backpack", "pack bag", "pack school bag" -> ActivityIcon.School
     "shower", "shower time", "showertime", "take a shower", "have a shower", "wash" -> ActivityIcon.Shower
