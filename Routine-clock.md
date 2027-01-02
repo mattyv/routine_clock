@@ -139,3 +139,9 @@ In `./gradlew --offline testDebugUnitTest --tests clock.probe.ActivityIconTest`,
 ## Stories in 0.15
 
 “Stories” and “Bedtime stories” use the book illustration. The new example in `./gradlew --offline testDebugUnitTest --tests clock.probe.ActivityIconTest` initially returned Other for Stories. After adding the plural forms, all six icon tests passed. `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed 140 tests and both builds. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 14` accepted build 15. Check the book on a physical tablet at the next Stories step after installation.
+
+## Untimed steps in 0.16
+
+Set a planner template step to 0 minutes to show its name and picture for five minutes. The NAS supplies the display window. A trailing Stories step starts at the existing finish time. Its slice fades clockwise, the clock shows no remaining time and it clears without a finish sound or completion screen. Normal timed steps retain their cues. Build 16 includes the book from build 15.
+
+The new Stories example in `./gradlew --offline testDebugUnitTest --tests clock.probe.OfflineWeekTest` first reported an unwanted finish cue. After carrying the display flag through the saved week, `./gradlew --offline testDebugUnitTest lintDebug assembleDebug assembleRelease` passed 141 tests and both builds. The saved-week example checks the five-minute boundary, slice and blank text with a synthetic forecast. `tools/verify-update.sh build/outputs/apk/release/RoutineClock-release.apk 14` accepted build 16. No tablet was connected over USB. Check the fade and quiet return on both tablets after updating.

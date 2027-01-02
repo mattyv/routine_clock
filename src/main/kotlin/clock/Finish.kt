@@ -33,7 +33,7 @@ internal class LinkedFinish {
         if (observed != null || ringUntil == 0L) screen = null
         if (frame == null) return false
         // A first snapshot establishes a baseline. Adjacent steps share the expiry tone.
-        if (previous == null || frame.nowMs < previous.endsMs) {
+        if (previous == null || previous.untimed || frame.nowMs < previous.endsMs) {
             val current = observed ?: return false
             if (previous?.name == current.name) return false
             if (changed || baseline == null) {

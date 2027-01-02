@@ -16,6 +16,33 @@ class OfflineWeekTest {
         {"name":"Breakfast","startMs":220000,"endsMs":520000},
         {"name":"Brush teeth","startMs":600000,"endsMs":720000}]}""")
 
+    @Test fun storiesClearQuietlyAfterFiveMinutesEvenOffline() {
+        val data = JSONObject("""{
+            "version":1,"instance":"one","revision":3,"planRevision":2,"nowMs":120000,
+            "untilMs":604800000,"current":{"name":"Get dressed","endsMs":180000},"next":"Stories",
+            "slots":[{"name":"Get dressed","startMs":60000,"endsMs":180000},
+            {"name":"Stories","startMs":180000,"endsMs":480000,"untimed":true}]}""")
+        val disk = WeekDisk(File(directory.root, "stories"), 8)
+        disk.save(decodeOffline(data, 0))
+        val mirror = requireNotNull(disk.load(1000))
+        val events = LinkedFinish()
+        events.update(mirror, 59000, true, false)
+        events.update(mirror, 60000, true, false)
+        assertEquals("Stories", mirror.countdownAt(60000)?.name)
+        assertEquals("Stories", mirror.countdownAt(359999)?.name)
+        assertNull(mirror.frameAt(360000).current)
+        assertFalse(events.update(mirror, 360000, true, false))
+        val face = requireNotNull(mirror.countdownAt(60000))
+        assertNull(face.displayRemaining)
+        val dial = Dial(java.time.LocalTime.NOON, face.displayRemaining, face.slices)
+        assertTrue(dial.sectors.last().untimed)
+        assertEquals(30f, dial.sectors.last().degrees, .01f)
+        assertFalse(dial.sectors.first().untimed)
+        assertEquals(TimerText("", ""), timerText(dial, face.displayRemaining, false))
+        assertNull(events.screen)
+        assertEquals(0L, events.ringUntil)
+    }
+
     @Test fun disconnectedMorningUsesExactStartAndEnd() {
         val m = decodeOffline(morning(),5000)
         assertEquals("Get dressed",m.frameAt(124999).current?.name)

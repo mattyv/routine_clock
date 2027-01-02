@@ -12,7 +12,7 @@ import java.nio.file.StandardCopyOption.*
 internal const val WEEK_BYTES = 2 * 1024 * 1024
 private const val HORIZON = 7 * 24 * 60 * 60000L
 
-internal data class Slot(val name: String, val start: Long, val end: Long) {
+internal data class Slot(val name: String, val start: Long, val end: Long, val untimed: Boolean = false) {
     fun contains(now: Long) = RoutineClock.__default.InSlot(
         now.toBigInteger(), start.toBigInteger(), end.toBigInteger())
 
@@ -26,7 +26,7 @@ internal data class Week(val instance: String, val revision: Long, val until: Lo
     fun frame(base: DisplaySnapshot, now: Long): DisplaySnapshot {
         val step = active(now)
         val next = step?.let { active(it.end) }
-        return DisplaySnapshot(base.revision, now, step?.let { DisplayStep(it.name, it.end) }, next?.name)
+        return DisplaySnapshot(base.revision, now, step?.let { DisplayStep(it.name, it.end, it.untimed) }, next?.name)
     }
 }
 
@@ -37,8 +37,8 @@ internal fun decodeOffline(data: JSONObject, elapsed: Long): Mirror {
     require(elapsed >= 0 && revision >= 0 && until > snapshot.nowMs && until <= snapshot.nowMs + HORIZON)
     val week = Week(data.label("instance"), revision, until, decodeSlots(data.getJSONArray("slots"), until))
     val head = week.active(snapshot.nowMs)
-    val expected = snapshot.current?.let { DisplayStep(it.name, minOf(it.endsMs, until)) }
-    require(head?.let { DisplayStep(it.name, it.end) } == expected)
+    val expected = snapshot.current?.let { it.copy(endsMs = minOf(it.endsMs, until)) }
+    require(head?.let { DisplayStep(it.name, it.end, it.untimed) } == expected)
     return Mirror(snapshot, elapsed, week)
 }
 
@@ -46,7 +46,7 @@ private fun decodeSlots(values: JSONArray, until: Long): List<Slot> = buildList 
     var previous = 0L
     for (index in 0 until values.length()) {
         val entry = values.getJSONObject(index)
-        val slot = Slot(entry.label("name"), entry.getLong("startMs"), entry.getLong("endsMs"))
+        val slot = Slot(entry.label("name"), entry.getLong("startMs"), entry.getLong("endsMs"), entry.optBoolean("untimed", false))
         require(slot.follows(previous, until))
         add(slot)
         previous = slot.end
@@ -101,10 +101,10 @@ internal class WeekDisk(private val file: File, private val boot: Int) {
     }
 
     private fun encode(s: DisplaySnapshot, week: Week): JSONObject {
-        val current = s.current?.let { JSONObject().put("name", it.name).put("endsMs", it.endsMs) }
+        val current = s.current?.let { JSONObject().put("name", it.name).put("endsMs", it.endsMs).put("untimed", it.untimed) }
         val slots = JSONArray()
         for (slot in week.slots) slots.put(JSONObject().put("name",slot.name)
-            .put("startMs",slot.start).put("endsMs",slot.end))
+            .put("startMs",slot.start).put("endsMs",slot.end).put("untimed", slot.untimed))
         return JSONObject().put("version",1).put("instance",week.instance)
             .put("revision",s.revision).put("planRevision",week.revision)
             .put("nowMs",s.nowMs).put("untilMs",week.until).put("slots",slots)

@@ -7,6 +7,8 @@ import androidx.core.graphics.ColorUtils
 import kotlinx.coroutines.delay
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.SweepGradient
 import androidx.core.graphics.withSave
 import android.graphics.Paint
 import android.graphics.Rect
@@ -156,8 +158,17 @@ internal class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         if (dial.sectors.size > 1) dial.sectors.forEach { stepIcon(it) }
     }
 
+    private fun fadingSlice(start: Float, sweep: Float, color: Int): SweepGradient {
+        val clear = ColorUtils.setAlphaComponent(color, 0)
+        return SweepGradient(CX, CY, intArrayOf(color, clear, clear),
+            floatArrayOf(0f, sweep / 360f, 1f)).apply {
+            setLocalMatrix(Matrix().apply { setRotate(start, CX, CY) })
+        }
+    }
+
     private fun Canvas.sector(step: Sector, color: Int) {
         val start = step.angle - 90f
+        if (step.untimed) ink.shader = fadingSlice(start, step.degrees, color)
         ink.color = ColorUtils.setAlphaComponent(color, 82)
         drawArc(CX - RADIUS, CY - RADIUS, CX + RADIUS, CY + RADIUS, start, step.degrees, true, ink)
         ink.style = Paint.Style.STROKE
@@ -167,9 +178,10 @@ internal class Face(private val shirt: Bitmap, private val cereal: Bitmap) {
         drawArc(CX - 266f, CY - 266f, CX + 266f, CY + 266f, start, step.degrees, false, ink)
         ink.strokeCap = Paint.Cap.ROUND
         ink.style = Paint.Style.FILL
+        ink.shader = null
         if (step.degrees < 360f) {
             radial(step.angle, 0f, 199f, background, 2f)
-            radial(step.angle + step.degrees, 0f, 199f, background, 2f)
+            if (!step.untimed) radial(step.angle + step.degrees, 0f, 199f, background, 2f)
         }
     }
 

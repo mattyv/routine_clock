@@ -28,12 +28,12 @@ internal class Dial(time: LocalTime, remaining: Long?, slots: List<Slot> = empty
     val minutes = Rules.DisplayMinutes(left.toBigInteger()).toLong()
 }
 
-internal data class Sector(val name: String, val angle: Float, val degrees: Float)
+internal data class Sector(val name: String, val angle: Float, val degrees: Float, val untimed: Boolean = false)
 
 private fun degrees(ms: Long) = ms.coerceIn(0L, HOUR_MS) * TURN / HOUR_MS
 
 private fun Slot.sector(zone: ZoneId): Sector {
     val local = Instant.ofEpochMilli(start).atZone(zone).toLocalTime()
     val angle = degrees(local.toNanoOfDay() / 1_000_000 % HOUR_MS)
-    return Sector(name, angle, degrees(end - start))
+    return Sector(name, angle, degrees(end - start), untimed)
 }

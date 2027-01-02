@@ -384,7 +384,7 @@ private fun ChildDisplay(s: Session, now: Moment, revealUntil: Long, reveal: () 
         if (finished != null && remote?.upcoming != false) {
             ClockFace(now.local.toLocalTime(), finished, "", null, paused = false, completed = true, ringUntil = ringUntil)
         } else if (remote != null) {
-            ClockFace(now.local.toLocalTime(), remote.name, remote.next, remote.left,
+            ClockFace(now.local.toLocalTime(), remote.name, remote.next, remote.displayRemaining,
                 paused = false, completed = false, upcoming = remote.upcoming, ringUntil = ringUntil, slots = remote.slices)
         } else if (visible(s, now, revealUntil)) {
             val current = s.current.takeUnless { s.waiting }

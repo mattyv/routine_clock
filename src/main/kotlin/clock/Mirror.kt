@@ -1,6 +1,6 @@
 package clock.probe
 
-internal data class DisplayStep(val name: String, val endsMs: Long)
+internal data class DisplayStep(val name: String, val endsMs: Long, val untimed: Boolean = false)
 internal data class DisplaySnapshot(val revision: Long, val nowMs: Long, val current: DisplayStep?, val next: String?)
 private const val WARNING_WINDOW = 10 * MINUTE
 
@@ -30,7 +30,7 @@ internal data class Mirror(
         if (remaining != null) {
             val frame = frameAt(elapsed)
             return FaceCountdown(requireNotNull(frame.current).name, frame.next.orEmpty(), remaining, false,
-                week?.faceSlots(frame.nowMs) ?: listOfNotNull(pendingSlot))
+                week?.faceSlots(frame.nowMs) ?: listOfNotNull(pendingSlot), frame.current.untimed)
         }
         val warning = upcomingAt(elapsed, silent) ?: return null
         return FaceCountdown(warning.name, "", warning.endsMs - serverTimeAt(elapsed), true,
@@ -68,4 +68,8 @@ internal data class Mirror(
 
     private fun serverTimeAt(elapsed: Long) = snapshot.nowMs + (elapsed - received).coerceAtLeast(0)
 }
-internal data class FaceCountdown(val name: String, val next: String, val left: Long, val upcoming: Boolean, val slices: List<Slot> = emptyList())
+internal data class FaceCountdown(val name: String, val next: String, val left: Long, val upcoming: Boolean, val slices: List<Slot> = emptyList(),
+    val untimed: Boolean = false
+) {
+    val displayRemaining: Long? get() = left.takeUnless { untimed }
+}

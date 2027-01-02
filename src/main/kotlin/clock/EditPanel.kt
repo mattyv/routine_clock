@@ -118,7 +118,7 @@ private fun RemoteSummary(state: Review?, online: Boolean) {
     Text(active.name, fontSize = 31.sp)
     val remaining = RoutineClock.__default.DisplayMinutes((active.endsMs - state.now).toBigInteger())
     Text("Started by ${state.actor} at ${stamp(state.started)}", color = muted)
-    Text("Ends ${stamp(active.endsMs)} · $remaining min left", color = muted)
+    Text(if (active.untimed) "No timer" else "Ends ${stamp(active.endsMs)} · $remaining min left", color = muted)
 }
 
 @Composable

@@ -59,7 +59,7 @@ internal fun decodePreview(json: JSONObject): DisplaySnapshot {
     val now = json.getLong("nowMs")
     require(revision >= 0 && now in 0..253402300799999L)
     val current = if (json.isNull("current")) null else json.getJSONObject("current").let {
-        DisplayStep(it.label("name"), it.getLong("endsMs"))
+        DisplayStep(it.label("name"), it.getLong("endsMs"), it.optBoolean("untimed", false))
     }
     val next = if (json.isNull("next")) null else json.label("next")
     require(current != null || next == null)

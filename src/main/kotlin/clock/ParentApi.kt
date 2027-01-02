@@ -75,7 +75,7 @@ internal class ParentApi private constructor(
 
     fun review(): Review? = previewRequest(open, "review", commandToken) { json, _ ->
         val current = json.optJSONObject("current")
-        val step = current?.let { DisplayStep(it.label("name"), it.getLong("endsMs")) }
+        val step = current?.let { DisplayStep(it.label("name"), it.getLong("endsMs"), it.optBoolean("untimed", false)) }
         Review(json.getString("instance"), json.getLong("revision"), json.getLong("nowMs"),
             step, current?.getString("actor").orEmpty(), current?.getLong("startedMs") ?: 0L)
     }
